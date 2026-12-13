@@ -46,10 +46,28 @@ jobs:
           rm -rf android/app/src/main/res/mipmap-anydpi-v26
           sed -i "s/versionCode 1/versionCode ${{ github.run_number }}/" android/app/build.gradle
 
-      - name: Doimiy imzo kaliti (yangilanganda ma'lumot o'chmasligi uchun)
+      - name: Doimiy imzo kalitini ulash (yangilanganda ma'lumot o'chmasligi uchun)
         run: |
-          mkdir -p ~/.android
-          cp debug.keystore ~/.android/debug.keystore
+          python3 - <<'PY'
+          import re, sys
+          p = "android/app/build.gradle"
+          s = open(p).read()
+          blk = (
+              "    signingConfigs {\n"
+              "        debug {\n"
+              "            storeFile file(\"../../debug.keystore\")\n"
+              "            storePassword \"android\"\n"
+              "            keyAlias \"androiddebugkey\"\n"
+              "            keyPassword \"android\"\n"
+              "        }\n"
+              "    }\n"
+          )
+          m = re.search(r"^android \{\n", s, re.M)
+          if not m:
+              sys.exit("build.gradle ichida 'android {' topilmadi")
+          open(p, "w").write(s[:m.end()] + blk + s[m.end():])
+          PY
+          grep -n "debug.keystore" android/app/build.gradle
 
       - name: APK yig'ish
         working-directory: android
@@ -57,8 +75,15 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug
 
-      - name: APK ni tayyorlash
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk soz-daftari.apk
+      - name: Imzo bir xilligini tekshirish
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk soz-daftari.apk
+          AS=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner
+          EXP=$(keytool -list -v -keystore debug.keystore -storepass android -alias androiddebugkey | grep -m1 'SHA256:' | sed 's/.*SHA256: *//' | tr -d ':' | tr 'A-F' 'a-f')
+          GOT=$("$AS" verify --print-certs soz-daftari.apk | grep -m1 'SHA-256 digest' | sed 's/.*: *//' | tr 'A-F' 'a-f')
+          echo "Kalitdagi imzo: $EXP"
+          echo "APK dagi imzo:  $GOT"
+          if [ -n "$EXP" ] && [ -n "$GOT" ] && [ "$EXP" != "$GOT" ]; then echo "IMZO MOS EMAS"; exit 1; fi
 
       - uses: actions/upload-artifact@v4
         with:
