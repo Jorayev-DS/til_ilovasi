@@ -131,8 +131,8 @@ ja:{name:"Yapon tili",short:"日本語",nat:"日本語",wm:"字",lang:"ja-JP",de
  {h:"Uzun unlilar va kichik っ",x:"おばさん (xola) va おばあさん (buvi) bir cho‘ziq unli bilan farqlanadi. Kichik っ undoshni qo‘sh o‘qitadi: がっこう (gakkō).",go:"ja-w"},
  {h:"Kanji o‘qilishlari",x:"Bitta kanji bir nechta o‘qilishga ega (on va kun). Alohida emas, so‘z ichida yodlang.",go:"ja-kanji"}]}};
 const GAP=[0,1,3,7,16,35],KEY="soz-daftari-v2";const newCap=()=>S.newPer||10;
-const SC=["course","rev","rank","goal","newPer"];
-const blank=()=>({words:{},prog:{},days:{},xp:0,course:"ru",rev:false,rank:false,goal:10,newPer:10,gt:{},gq:{}});
+const SC=["course","rev","rank","goal","newPer","builtin"];
+const blank=()=>({words:{},prog:{},days:{},xp:0,course:"ru",rev:false,rank:false,goal:10,newPer:10,builtin:false,gt:{},gq:{}});
 const obj=v=>v&&typeof v==="object"&&!Array.isArray(v)?v:{};
 function merge(a,b,localWins){
  const r={...blank(),...obj(a)};if(localWins)for(const k of SC)if(b[k]!==undefined)r[k]=b[k];
@@ -178,8 +178,10 @@ const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(
 const isJp=s=>/[぀-ヿ一-鿿]/.test(s||"");
 const mineDeck=c=>({id:"mine-"+c,name:"Mening so‘zlarim",desc:"O‘zingiz qo‘shgan so‘zlar",ans:"m",revOk:1,typeOk:1,mine:1,items:Object.entries(S.words).filter(([,w])=>w.c===c&&!w.x&&w.k!=="s").map(([id,w])=>({id,t:w.t,r:w.r||"",m:w.m,n:w.n||"",d:"mine-"+c}))});
 const sentDeck=c=>({id:"mine-s-"+c,name:"Mening kartochkalarim",desc:"Qo‘shgan so‘z va gaplaringiz",ans:"m",revOk:1,typeOk:1,own:1,items:Object.entries(S.words).filter(([,w])=>w.c===c&&!w.x).map(([id,w])=>({id,t:w.t,r:"",m:w.m,n:w.n||"",d:"mine-s-"+c}))});
-const decks=()=>[...C[S.course].decks,...(S.course==="ru"?[sentDeck("ru")]:[mineDeck(S.course)])];
-const drills=()=>C[S.course].drills;
+const useB=()=>S.course!=="ru"||!!S.builtin;
+const tipsOf=()=>useB()?C[S.course].tips:[];
+const decks=()=>[...(useB()?C[S.course].decks:[]),...(S.course==="ru"?[sentDeck("ru")]:[mineDeck(S.course)])];
+const drills=()=>useB()?C[S.course].drills:[];
 const gramItems=tid=>Object.entries(S.gq).filter(([,g])=>g.tp===tid&&!g.x).map(([id,g])=>({id,q:g.q,a:g.a[0],acc:g.a,opts:g.w.length?[g.a[0],...g.w]:null,typed:!g.w.length,why:g.e||"",tn:(S.gt[tid]||{}).t||"",d:"mine-g-"+tid,g:1}));
 const gramDecks=()=>S.course!=="ru"?[]:Object.entries(S.gt).filter(([,t])=>!t.x).sort((a,b)=>(a[1].u||0)-(b[1].u||0)).map(([tid,t])=>{const items=gramItems(tid);return {id:"g-"+tid,tid,gram:1,name:t.t,desc:items.length+" ta savol",items}});
 const allItems=()=>[...decks().flatMap(d=>d.items),...gramDecks().flatMap(d=>d.items)];
@@ -213,14 +215,15 @@ function render(){
 function start(type,items,dk){session={type,dk,q:[...items],i:0,right:0,wrong:0,shown:false,done:null,opts:null};render();scrollTo(0,0)}
 function next(){session.i++;session.shown=false;session.done=null;session.opts=null;render()}
 function drawHome(m){
- const c=C[S.course],q=todayQueue(),n=S.days[day()]||0,goal=S.goal||10,tip=c.tips[(new Date().getDate())%c.tips.length];
+ const c=C[S.course],q=todayQueue(),n=S.days[day()]||0,goal=S.goal||10,tl=tipsOf(),tip=tl.length?tl[new Date().getDate()%tl.length]:null;
  m.append(el("div",{className:"hero"},el("div",{className:"nat "+(isJp(c.nat)?"jp":"")},c.nat),el("div",{},q.length?"Bugun "+q.length+" ta so‘z navbatda":"Bugungi navbat bo‘sh, yangi bo‘limni oching"),el("div",{className:"wm "+(isJp(c.wm)?"jp":""),"aria-hidden":"true"},c.wm)));
  const stat=(a,l)=>el("div",{},el("b",{},String(a)),el("span",{className:"mut"},l));
  m.append(el("div",{className:"stats"},stat(q.length,"takrorlash"),stat(streak(),"kun ketma-ket"),stat(S.xp||0,"ball")));
  m.append(el("button",{className:"pri",disabled:!q.length,onclick:()=>start("card",q,{ans:null,auto:1})},"Takrorlashni boshlash"));
  m.append(el("div",{className:"panel"},el("div",{className:"row"},el("b",{className:"grow"},"Bugungi maqsad"),el("span",{className:"mut"},Math.min(n,goal)+" / "+goal+" javob")),el("div",{className:"bar"},el("i",{style:"width:"+Math.min(100,n/goal*100)+"%"}))));
  m.append(el("div",{className:"week"},...[-6,-5,-4,-3,-2,-1,0].map(o=>{const d=new Date();d.setDate(d.getDate()+o);return el("div",{},el("i",{className:S.days[day(o)]?"on":""},String(S.days[day(o)]||"")),el("span",{className:"mut"},["Ya","Du","Se","Ch","Pa","Ju","Sh"][d.getDay()]))})));
- m.append(el("div",{className:"panel"},el("div",{className:"sec"},"Kun maslahati"),el("h3",{},tip.h),el("div",{},tip.x),el("button",{onclick:()=>go("bolimlar",tip.go)},"Mashq qilish")));
+ if(tip)m.append(el("div",{className:"panel"},el("div",{className:"sec"},"Kun maslahati"),el("h3",{},tip.h),el("div",{},tip.x),el("button",{onclick:()=>go("bolimlar",tip.go)},"Mashq qilish")));
+ if(!allItems().length)m.append(el("div",{className:"panel"},el("h3",{},"Boshlash"),el("div",{},"Hozircha kartochka yo‘q. Kartochkalar tabiga o‘tib, o‘zingizning so‘z va gaplaringizni shablon bilan qo‘shing."),el("button",{className:"pri",onclick:()=>go("kartochka")},"Kartochkalar tabi")));
  m.append(el("details",{},el("summary",{},"Sozlamalar"),el("div",{className:"stack"},
   el("label",{style:"display:flex;gap:10px;align-items:flex-start"},el("input",{type:"checkbox",id:"rev",checked:S.rev,style:"margin-top:3px",onchange:e=>{S.rev=e.target.checked;save()}}),"So‘z mashqlarida avval o‘zbekcha ko‘rsatilsin"),
   el("label",{},"Kunlik maqsad",el("select",{id:"goal",onchange:e=>{S.goal=+e.target.value;save();render()}},...[5,10,20,30,50].map(x=>el("option",{value:x,selected:x===goal},x+" ta javob")))),el("label",{},"Kuniga yangi so‘z va gaplar",el("select",{id:"newper",onchange:e=>{S.newPer=+e.target.value;save();render()}},...[5,10,15,20,30,50].map(x=>el("option",{value:x,selected:x===newCap()},x+" ta")))))));
@@ -232,8 +235,8 @@ function deckRow(d,tab){
 function drawSections(m){
  const all=[...decks(),...drills(),...gramDecks()],dk=all.find(d=>d.id===view.deck);
  if(dk)return drawDeck(m,dk);
- m.append(el("h2",{},"Bo‘limlar"),el("div",{className:"sec"},"Lug‘at va yozuv"),...decks().map(d=>deckRow(d)),el("div",{className:"sec"},"Grammatika mashqlari"),...drills().map(d=>el("button",{className:"rowbtn",onclick:()=>go("bolimlar",d.id)},el("span",{className:"g"},"?"),el("div",{},el("b",{},d.name),el("small",{},d.desc)),el("span",{className:"mut"},d.items.length+" ta"))));
- if(S.course==="ru")m.append(el("div",{className:"sec"},"Mening grammatikam"),...(gramDecks().length?gramDecks().map(d=>deckRow(d)):[el("div",{className:"mut"},"Mavzu yo‘q. Qo‘shish: Kartochkalar tabi.")]),el("button",{onclick:()=>go("qiyin")},"Qiyin joylar va maslahatlar"));
+ m.append(el("h2",{},"Bo‘limlar"),el("div",{className:"sec"},"Lug‘at va yozuv"),...decks().map(d=>deckRow(d)),...(drills().length?[el("div",{className:"sec"},"Grammatika mashqlari")]:[]),...drills().map(d=>el("button",{className:"rowbtn",onclick:()=>go("bolimlar",d.id)},el("span",{className:"g"},"?"),el("div",{},el("b",{},d.name),el("small",{},d.desc)),el("span",{className:"mut"},d.items.length+" ta"))));
+ if(S.course==="ru")m.append(el("div",{className:"sec"},"Mening grammatikam"),...(gramDecks().length?gramDecks().map(d=>deckRow(d)):[el("div",{className:"mut"},"Mavzu yo‘q. Qo‘shish: Kartochkalar tabi.")]),...(useB()?[el("button",{onclick:()=>go("qiyin")},"Qiyin joylar va maslahatlar")]:[]));
 }
 function drawDeck(m,dk){
  if(dk.gram)return drawGram(m,dk);
@@ -351,6 +354,7 @@ function drawCards(m){
  m.append(el("details",{},el("summary",{},"Mening kartochkalarim ro‘yxati va o‘chirish"),el("div",{className:"stack"},cnt,list)));
  m.append(el("div",{className:"sec"},"2. Grammatika mavzulari va testlar"),gramForm(null));
  const gd=gramDecks();m.append(...(gd.length?gd.map(d=>deckRow(d,"kartochka")):[el("div",{className:"mut"},"Hozircha mavzu yo‘q. Yuqoridagi shablon bilan qo‘shing.")]));
+ m.append(el("label",{className:"panel",style:"flex-direction:row;gap:10px;align-items:flex-start"},el("input",{type:"checkbox",id:"builtin",checked:!!S.builtin,style:"margin-top:3px",onchange:e=>{S.builtin=e.target.checked;view.deck=null;save();render()}}),el("span",{},"Ilovaning tayyor materiallarini ko‘rsatish (alifbo, otlar, fe’llar, kelishik mashqlari, maslahatlar). Hozir o‘chiq.")));
 }
 function drawGram(m,dk,manage){
  const tp=S.gt[dk.tid],n=dk.items.length;let armed=false;
@@ -366,7 +370,7 @@ function drawGram(m,dk,manage){
 }
 function drawTips(m){
  const c=C[S.course];if(S.course==="ru")m.append(el("div",{className:"row"},el("button",{onclick:()=>go("bolimlar")},"← Orqaga")));m.append(el("h2",{},c.name+": qiyin joylar"),el("div",{className:"mut"},"O‘zbek tilidan o‘rganayotganlar uchun asosiy to‘siqlar"));
- c.tips.forEach(t=>m.append(el("div",{className:"panel"},el("h3",{},t.h),el("div",{},t.x),el("button",{onclick:()=>go("bolimlar",t.go)},"Mashq qilish"))));
+ tipsOf().forEach(t=>m.append(el("div",{className:"panel"},el("h3",{},t.h),el("div",{},t.x),el("button",{onclick:()=>go("bolimlar",t.go)},"Mashq qilish"))));
 }
 function drawBackup(m){
  const ta=el("textarea",{id:"bk",rows:6,placeholder:"Zaxira matni shu yerga chiqadi yoki qo‘yiladi"}),note=el("div",{className:"mut",role:"status"});
