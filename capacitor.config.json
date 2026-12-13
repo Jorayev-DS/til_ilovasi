@@ -1,0 +1,6 @@
+{
+  "appId": "uz.sozdaftari.app",
+  "appName": "So‘z Daftari",
+  "webDir": "www",
+  "server": { "androidScheme": "https" }
+}
