@@ -232,8 +232,19 @@ let view={tab:location.hash.slice(1)||"bugun",deck:null},session=null,msg="",msg
 const SOLO=!window.claude;
 const TABS=[["bugun","Bugun"],["bolimlar","Bo‘limlar"],["qiyin","Qiyin joylar"],SOLO?["zaxira","Zaxira"]:["reyting","Reyting"]];
 const tabsFor=()=>[["bugun","Bugun"],["bolimlar","Bo‘limlar"],["kartochka","Kartochkalar"],SOLO?["zaxira","Zaxira"]:["reyting","Reyting"]];
-function go(tab,deck){view={tab,deck:deck||null};session=null;try{history.replaceState(null,"","#"+tab)}catch(e){}render();scrollTo(0,0)}
-addEventListener("hashchange",()=>{const t=location.hash.slice(1);if(tabsFor().some(x=>x[0]===t)&&t!==view.tab)go(t)});
+const hs=()=>history.state||{};
+function nav(st,replace){try{if(replace)history.replaceState(st,"","#"+st.tab);else history.pushState(st,"","#"+st.tab)}catch(e){}}
+function go(tab,deck){
+ deck=deck||null;const h=hs(),d=h.d||0,wasS=!!session||!!h.sess;
+ view={tab,deck};session=null;
+ if(wasS)nav({tab,deck,sess:false,d},true);
+ else if(!(h.tab===tab&&(h.deck||null)===deck&&!h.sess))nav({tab,deck,sess:false,d:d+1},false);
+ render();scrollTo(0,0);
+}
+function back(tab,deck){if((hs().d||0)>0)history.back();else go(tab,deck)}
+const home=()=>view.tab==="bugun"&&!view.deck?back("bugun"):go("bugun");
+addEventListener("popstate",e=>{const st=e.state;if(st&&st.tab){view={tab:st.tab,deck:st.deck||null};if(!st.sess)session=null}else{view={tab:"bugun",deck:null};session=null}render();scrollTo(0,0)});
+try{history.replaceState({tab:view.tab,deck:null,sess:false,d:0},"")}catch(e){}
 function render(){
  document.documentElement.dataset.course=S.course;
  $("seg").replaceChildren(...["ru","ja"].map(c=>el("button",{type:"button",className:isJp(C[c].short)?"jp":"","aria-pressed":S.course===c,onclick:()=>{if(S.course===c)return;S.course=c;save();view.deck=null;session=null;render()}},C[c].short)));
@@ -242,14 +253,14 @@ function render(){
  if(session)return drawSession(m);
  ({bugun:drawHome,bolimlar:drawSections,qiyin:drawTips,reyting:drawRank,zaxira:drawBackup,kartochka:drawCards}[view.tab]||drawHome)(m);
 }
-function start(type,items,dk){session={type,dk,q:[...items],i:0,right:0,wrong:0,shown:false,done:null,opts:null};render();scrollTo(0,0)}
+function start(type,items,dk){session={type,dk,q:[...items],i:0,right:0,wrong:0,shown:false,done:null,opts:null};nav({tab:view.tab,deck:view.deck,sess:true,d:(hs().d||0)+1},false);render();scrollTo(0,0)}
 function drain(){const s=session;if(!s||!s.learn||!s.learn.length)return;const now=Date.now(),rd=s.learn.filter(x=>x.t<=now);if(rd.length){s.q.push(...rd.map(x=>x.w));s.learn=s.learn.filter(x=>x.t>now)}}
 function next(){session.i++;session.shown=false;session.done=null;session.opts=null;drain();render()}
 function drawWait(m){
  const s=session,first=Math.min(...s.learn.map(x=>x.t)),t=el("b",{className:"big"},"");let iv=0;
  const upd=()=>{const sec=Math.max(0,Math.ceil((first-Date.now())/1000));t.textContent=sec>=60?Math.floor(sec/60)+":"+String(sec%60).padStart(2,"0"):sec+" soniya";if(sec<=0){clearInterval(iv);if(session===s)render()}};
  iv=setInterval(()=>{if(!t.isConnected){clearInterval(iv);return}upd()},500);
- m.append(el("div",{className:"row"},el("button",{onclick:()=>go(view.tab,view.deck)},"← Chiqish")),el("div",{className:"rcard waitc"},el("div",{className:"rlab"},"Keyingi karta"),t,el("div",{className:"mut"},s.learn.length+" ta karta qisqa kutmoqda")),el("button",{className:"pri",onclick:()=>{s.learn.forEach(x=>x.t=0);render()}},"Hozir ko‘rsatish"),el("button",{onclick:()=>go("bugun")},"Tugatish"));
+ m.append(el("div",{className:"row"},el("button",{onclick:()=>back(view.tab,view.deck)},"← Chiqish")),el("div",{className:"rcard waitc"},el("div",{className:"rlab"},"Keyingi karta"),t,el("div",{className:"mut"},s.learn.length+" ta karta qisqa kutmoqda")),el("button",{className:"pri",onclick:()=>{s.learn.forEach(x=>x.t=0);render()}},"Hozir ko‘rsatish"),el("button",{onclick:home},"Tugatish"));
  upd();
 }
 function drawHome(m){
@@ -280,7 +291,7 @@ function drawSections(m){
 }
 function drawDeck(m,dk){
  if(dk.gram)return drawGram(m,dk);
- m.append(el("div",{className:"row"},el("button",{onclick:()=>go("bolimlar")},"← Orqaga")),el("h2",{},dk.name),el("div",{className:"mut"},dk.desc));
+ m.append(el("div",{className:"row"},el("button",{onclick:()=>back("bolimlar")},"← Orqaga")),el("h2",{},dk.name),el("div",{className:"mut"},dk.desc));
  if(dk.drill){m.append(el("button",{className:"pri",onclick:()=>start("drill",shuffle(dk.items),dk)},"Mashqni boshlash ("+dk.items.length+" ta)"));return}
  const it=dk.items,uniq=new Set(it.map(w=>w[dk.ans]||"")).size,tItems=it.filter(w=>S.course==="ru"?w.t&&w.m:w.r),q=dueNew(it,newCap());
  const dis=(b,t)=>el("button",{className:b===1?"pri":"",disabled:!!t,onclick:()=>{if(b===1)start("card",q.length?q:shuffle(it).slice(0,newCap()),dk);if(b===2)start("quiz",shuffle(it).slice(0,10),dk);if(b===3)start("type",shuffle(tItems).slice(0,10),dk)}},["","Kartochkalar"+(q.length?" ("+q.length+")":" (mashq)"),"Test","Yozish mashqi"][b]);
@@ -416,7 +427,7 @@ function drawCards(m){
 }
 function drawGram(m,dk,manage){
  const tp=S.gt[dk.tid],n=dk.items.length;let armed=false;
- m.append(el("div",{className:"row"},el("button",{onclick:()=>go(manage?"kartochka":"bolimlar")},"← Orqaga")),el("h2",{},dk.name));
+ m.append(el("div",{className:"row"},el("button",{onclick:()=>back(manage?"kartochka":"bolimlar")},"← Orqaga")),el("h2",{},dk.name));
  m.append(el("div",{className:"panel"},el("div",{className:"sec"},"Qoida"),el("div",{style:"white-space:pre-line"},tp.r||"Qoida yozilmagan.")));
  m.append(el("button",{className:"pri",disabled:!n,onclick:()=>start("drill",shuffle(dk.items).slice(0,20),dk)},n?"Testni boshlash ("+Math.min(n,20)+" ta savol)":"Savollar yo‘q"));
  if(!manage){m.append(el("div",{className:"mut"},"Savol qo‘shish yoki o‘chirish: Kartochkalar tabi."));return}
@@ -424,10 +435,10 @@ function drawGram(m,dk,manage){
  const ru=el("textarea",{id:"rule",rows:5,value:tp.r||""});
  m.append(el("details",{},el("summary",{},"Qoidani tahrirlash"),el("div",{className:"stack"},ru,el("button",{onclick:()=>{S.gt[dk.tid]={...tp,r:ru.value.trim().slice(0,3000),u:Date.now()};save();render()}},"Saqlash"))));
  m.append(n?el("ul",{className:"list"},...dk.items.map(w=>{const b=(pr(w.id)||{}).b||0;let a=false;return el("li",{},el("div",{},el("b",{},w.q),el("div",{className:"mut"},w.acc[0]+(w.typed?" (yozma)":""))),el("span",{className:"dots",title:"Daraja "+b+"/5"},"●".repeat(b)+"○".repeat(5-b)),el("button",{"aria-label":"Savolni o‘chirish",onclick:e=>{if(!a){a=true;e.target.textContent="O‘chirilsinmi?";return}S.gq[w.id]={...S.gq[w.id],x:1,u:Date.now()};save();render()}},"✕"))})):el("div",{className:"panel mut"},"Hozircha savol yo‘q."));
- m.append(el("button",{onclick:e=>{if(!armed){armed=true;e.target.textContent="Mavzu va savollari o‘chiriladi. Tasdiqlaysizmi?";return}const t=Date.now();S.gt[dk.tid]={...tp,x:1,u:t};for(const [id,g] of Object.entries(S.gq))if(g.tp===dk.tid&&!g.x)S.gq[id]={...g,x:1,u:t};save();go("kartochka")}},"Mavzuni o‘chirish"));
+ m.append(el("button",{onclick:e=>{if(!armed){armed=true;e.target.textContent="Mavzu va savollari o‘chiriladi. Tasdiqlaysizmi?";return}const t=Date.now();S.gt[dk.tid]={...tp,x:1,u:t};for(const [id,g] of Object.entries(S.gq))if(g.tp===dk.tid&&!g.x)S.gq[id]={...g,x:1,u:t};save();back("kartochka")}},"Mavzuni o‘chirish"));
 }
 function drawTips(m){
- const c=C[S.course];m.append(el("div",{className:"row"},el("button",{onclick:()=>go("bolimlar")},"← Orqaga")));m.append(el("h2",{},c.name+": qiyin joylar"),el("div",{className:"mut"},"O‘zbek tilidan o‘rganayotganlar uchun asosiy to‘siqlar"));
+ const c=C[S.course];m.append(el("div",{className:"row"},el("button",{onclick:()=>back("bolimlar")},"← Orqaga")));m.append(el("h2",{},c.name+": qiyin joylar"),el("div",{className:"mut"},"O‘zbek tilidan o‘rganayotganlar uchun asosiy to‘siqlar"));
  tipsOf().forEach(t=>m.append(el("div",{className:"panel"},el("h3",{},t.h),el("div",{},t.x),el("button",{onclick:()=>go("bolimlar",t.go)},"Mashq qilish"))));
 }
 function drawBackup(m){
@@ -448,8 +459,8 @@ const normRu=x=>x.normalize("NFC").replace(/́/g,"").toLowerCase().replace(/ё/g
 const normJa=x=>x.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/ou|oo/g,"o").replace(/uu/g,"u").replace(/ei/g,"e").replace(/[.,!?;:«»"“”—–…。、！？「」-]/g,"").replace(/\s+/g,"");
 function drawSession(m){
  const s=session;drain();if(!s.q[s.i]&&s.learn&&s.learn.length)return drawWait(m);const w=s.q[s.i],dk=s.dk;
- m.append(el("div",{className:"row"},el("button",{onclick:()=>go(view.tab,view.deck)},"← Chiqish"),el("span",{className:"mut"},w?(s.i+1)+" / "+s.q.length:"Yakunlandi")));
- if(!w){m.append(el("div",{className:"card"},el("div",{className:"glyph"},"✓"),el("div",{className:"qtext"},"To‘g‘ri: "+s.right+" · Xato: "+s.wrong)),el("button",{className:"pri",onclick:()=>go("bugun")},"Bosh sahifaga"));return}
+ m.append(el("div",{className:"row"},el("button",{onclick:()=>back(view.tab,view.deck)},"← Chiqish"),el("span",{className:"mut"},w?(s.i+1)+" / "+s.q.length:"Yakunlandi")));
+ if(!w){m.append(el("div",{className:"card"},el("div",{className:"glyph"},"✓"),el("div",{className:"qtext"},"To‘g‘ri: "+s.right+" · Xato: "+s.wrong)),el("button",{className:"pri",onclick:home},"Bosh sahifaga"));return}
  m.append(el("div",{className:"bar"},el("i",{style:"width:"+s.i/s.q.length*100+"%"})));
  const lc=t=>{const n=String(t).length,j=isJp(t);return n>(j?14:28)?" long":n>(j?5:10)?" mid":""};
  const rec=(good,adv)=>{record(w,good,adv);good?s.right++:s.wrong++};
@@ -465,12 +476,12 @@ function drawSession(m){
   if(s.done){const good=isOk(s.done.val),b=el("button",{className:"pri",onclick:next},"Keyingisi");const tx=(good?"":"To‘g‘ri javob: "+w.a+". ")+(w.why||"");m.append(...(tx?[el("div",{className:"msg "+(good?"ok":"no"),role:"status"},tx)]:[]),b);setTimeout(()=>b.focus(),0)}
   return;
  }
- const ans=dk.ans,rev=S.rev&&dk.revOk&&s.type!=="type",ru=S.course==="ru";
+ const ans=dk.ans,ru=S.course==="ru",rev=(ru&&s.type==="card")||(S.rev&&dk.revOk&&s.type!=="type");
  const front=s.type==="type"?(ru?w.m:w.t):(rev?w.m:w.t);
  const key=s.type==="type"?(ru?"t":"r"):(rev?"t":(ans||"m"));
  const gc=isJp(front)||(front===w.t&&!ru&&isJp(w.t))?"jp":"";
  if(s.type==="card"){
-  const k2=dk.auto?(w.d&&w.d.startsWith("ja-")&&(w.d==="ja-hira"||w.d==="ja-kata"||w.d==="ja-daku"||w.d==="ja-conf")?"r":"m"):key,back=w[k2];
+  const k2=dk.auto?(rev?"t":(w.d&&w.d.startsWith("ja-")&&(w.d==="ja-hira"||w.d==="ja-kata"||w.d==="ja-daku"||w.d==="ja-conf")?"r":"m")):key,back=w[k2];
   const p=pr(w.id),c=lv0(p),dueNow=!p||dts(p)<=Date.now(),LAB={t:S.course==="ru"?"Ruscha":"Yaponcha",m:"O‘zbekcha",r:"O‘qilishi"};
   const when=r=>(r>0&&!dueNow)?"o‘zgarmaydi":LVN[Math.max(0,Math.min(6,c+r-1))];
   m.append(el("div",{className:"rcard",onclick:()=>{if(!s.shown){s.shown=true;render()}}},el("div",{className:"rlab"},LAB[rev?"m":"t"]),el("div",{className:"glyph "+gc+lc(front)},front),
