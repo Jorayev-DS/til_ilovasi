@@ -10,13 +10,13 @@
 <title>So‘z Daftari</title>
 <style>
 /* Layout: tepada kurs almashtirgich, o'rtada kontent, pastda 4 ta tab. Rus kursi ko'k, yapon kursi qizil (data-course) */
-:root{--bg:#f1f3f9;--paper:#fff;--fg:#151c33;--mut:#586380;--line:#d8dded;--acc:#2a4bd7;--on:#fff;--mark:#ffe36b;--markfg:#151c33;--ok:#14774a;--okbg:#dcf3e6;--no:#b3313b;--nobg:#fbe2e4;
+:root{--bg:#f1f3f9;--paper:#fff;--fg:#151c33;--mut:#586380;--line:#d8dded;--acc:#2a4bd7;--on:#fff;--mark:#ffe36b;--markfg:#151c33;--ok:#14774a;--okbg:#dcf3e6;--no:#b3313b;--nobg:#fbe2e4;--mid:#a35f00;
 --sans:system-ui,-apple-system,'Segoe UI',Roboto,'Noto Sans','Noto Sans CJK JP','Hiragino Sans','Yu Gothic',sans-serif;--jp:'Hiragino Mincho ProN','Yu Mincho','Noto Serif CJK JP','Noto Serif JP','Noto Sans CJK JP',serif}
 :root[data-course="ja"]{--acc:#c0352b;--bg:#f7f2f0;--line:#e5d9d5;--mark:#ffd5cc}
 @media (prefers-color-scheme:dark){
-:root:not([data-theme="light"]){--bg:#0e1322;--paper:#182038;--fg:#e8ecf8;--mut:#9ba6c4;--line:#2b3556;--acc:#8ea2ff;--on:#0e1322;--mark:#f2d34f;--ok:#6fd9a2;--okbg:#14362b;--no:#ff9aa0;--nobg:#42202b;color-scheme:dark}
+:root:not([data-theme="light"]){--bg:#0e1322;--paper:#182038;--fg:#e8ecf8;--mut:#9ba6c4;--line:#2b3556;--acc:#8ea2ff;--on:#0e1322;--mark:#f2d34f;--ok:#6fd9a2;--okbg:#14362b;--no:#ff9aa0;--nobg:#42202b;--mid:#f2c14e;color-scheme:dark}
 :root:not([data-theme="light"])[data-course="ja"]{--acc:#ff8f85;--bg:#1a1214;--paper:#271a1d;--line:#4a3438;--mark:#e8a79d}}
-:root[data-theme="dark"]{--bg:#0e1322;--paper:#182038;--fg:#e8ecf8;--mut:#9ba6c4;--line:#2b3556;--acc:#8ea2ff;--on:#0e1322;--mark:#f2d34f;--ok:#6fd9a2;--okbg:#14362b;--no:#ff9aa0;--nobg:#42202b;color-scheme:dark}
+:root[data-theme="dark"]{--bg:#0e1322;--paper:#182038;--fg:#e8ecf8;--mut:#9ba6c4;--line:#2b3556;--acc:#8ea2ff;--on:#0e1322;--mark:#f2d34f;--ok:#6fd9a2;--okbg:#14362b;--no:#ff9aa0;--nobg:#42202b;--mid:#f2c14e;color-scheme:dark}
 :root[data-theme="dark"][data-course="ja"]{--acc:#ff8f85;--bg:#1a1214;--paper:#271a1d;--line:#4a3438;--mark:#e8a79d}
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--fg);font:16px/1.5 var(--sans)}
@@ -81,6 +81,20 @@ summary{cursor:pointer;font-weight:800}details>.stack{margin-top:12px}.stack{dis
 .tabs button{flex:1;border:0;border-radius:0;background:none;padding:14px 4px;font-size:.85rem;color:var(--mut);border-top:3px solid transparent}
 .tabs button[aria-current="page"]{color:var(--acc);border-top-color:var(--acc)}
 .rk{display:flex;gap:12px;align-items:center}.rk .n{width:1.6rem;font-weight:800;color:var(--mut);font-variant-numeric:tabular-nums}.rk .me{font-weight:800}
+.rcard{background:var(--paper);border:1px solid var(--line);border-radius:22px;min-height:300px;padding:22px 18px 18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;overflow-wrap:anywhere;box-shadow:0 18px 36px -26px rgba(0,0,0,.5);cursor:pointer}
+.rlab{font-size:.72rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--mut)}
+.rsep{width:100%;border:0;border-top:1px dashed var(--line);margin:8px 0 4px}
+.rans{font-size:1.5rem;font-weight:800;line-height:1.35;color:var(--acc)}
+.rate{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.rb{display:flex;flex-direction:column;gap:2px;align-items:center;padding:12px 4px;border-radius:14px;border-bottom-width:4px;min-width:0}
+.rb b{font-size:.9rem}.rb span{font-size:.76rem;color:var(--mut);font-weight:600}
+.rb.r0{border-bottom-color:var(--no)}.rb.r1{border-bottom-color:var(--mid)}.rb.r2{border-bottom-color:var(--ok)}
+.rb.r0 b{color:var(--no)}.rb.r1 b{color:var(--mid)}.rb.r2 b{color:var(--ok)}
+.pri.show{padding:16px}
+.waitc .big{font-size:2.6rem;font-variant-numeric:tabular-nums}
+.stages{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.stage{background:var(--bg);border-radius:10px;padding:8px 4px;text-align:center;min-width:0}
+.stage b{display:block;font-size:1.25rem;font-variant-numeric:tabular-nums}.stage span{font-size:.72rem;color:var(--mut)}
 @media (prefers-reduced-motion:no-preference){.bar i{transition:width .3s}}
 </style>
 <header class="gut"><div><div class="brand">So‘z <span>Daftari</span></div><div class="mut" id="sync">Yuklanmoqda…</div></div><div class="seg" id="seg" role="group" aria-label="Kurs"></div></header>
@@ -186,16 +200,32 @@ const gramItems=tid=>Object.entries(S.gq).filter(([,g])=>g.tp===tid&&!g.x).map((
 const gramDecks=()=>S.course!=="ru"?[]:Object.entries(S.gt).filter(([,t])=>!t.x).sort((a,b)=>(a[1].u||0)-(b[1].u||0)).map(([tid,t])=>{const items=gramItems(tid);return {id:"g-"+tid,tid,gram:1,name:t.t,desc:items.length+" ta savol",items}});
 const allItems=()=>[...decks().flatMap(d=>d.items),...gramDecks().flatMap(d=>d.items)];
 const pr=id=>S.prog[id];
-const dueNew=(items,cap)=>{const due=items.filter(w=>pr(w.id)&&pr(w.id).due<=day());const f=items.filter(w=>!pr(w.id));return [...shuffle(due),...f.slice(0,cap)]};
+const LV=[60e3,180e3],LVN=["1 daqiqa","3 daqiqa","1 kun","5 kun","15 kun","30 kun","60 kun"],DAYS=[0,0,1,5,15,30,60];
+const lv0=p=>p?(p.l!==undefined?p.l:Math.min(6,(p.b||0)+1)):1;
+const dts=p=>p.t!==undefined?p.t:new Date((p.due||day())+"T00:00:00").getTime();
+const isDue=w=>{const p=pr(w.id);return !!p&&dts(p)<=Date.now()};
+const dstr=t=>{const d=new Date(t);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const dueAt=l=>{if(l<2)return Date.now()+LV[l];const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()+DAYS[l]);return d.getTime()};
+function rate(w,r){
+ let p=pr(w.id);const c=lv0(p),dueNow=!p||dts(p)<=Date.now();
+ p=p?{...p}:{f:day()};
+ S.days[day()]=(S.days[day()]||0)+1;if(r>0)S.xp=(S.xp||0)+1;
+ if(!dueNow&&r>0){save();return null}
+ const nl=Math.max(0,Math.min(6,c+r-1)),t=dueAt(nl);
+ p.l=nl;p.t=t;p.b=Math.max(0,Math.min(5,nl-1));p.due=dstr(t);p.u=Date.now();S.prog[w.id]=p;save();return {l:nl,t};
+}
+const dueNew=(items,cap)=>{const due=items.filter(isDue);const f=items.filter(w=>!pr(w.id));return [...shuffle(due),...f.slice(0,cap)]};
 const newToday=()=>Object.values(S.prog).filter(p=>p.f===day()).length;
-const todayQueue=()=>{const all=allItems(),cap=Math.max(0,newCap()-newToday());const due=all.filter(w=>pr(w.id)&&pr(w.id).due<=day());const fresh=all.filter(w=>!pr(w.id)).sort((a,b)=>(b.d.startsWith("mine-")?1:0)-(a.d.startsWith("mine-")?1:0)).slice(0,cap);return [...shuffle(due),...fresh]};
+const todayQueue=()=>{const all=allItems(),cap=Math.max(0,newCap()-newToday());const due=all.filter(isDue);const fresh=all.filter(w=>!pr(w.id)).sort((a,b)=>(b.d.startsWith("mine-")?1:0)-(a.d.startsWith("mine-")?1:0)).slice(0,cap);return [...shuffle(due),...fresh]};
 function record(w,good,adv){
- const p=pr(w.id)||{b:0,due:day(),f:day()};
- if(!good){p.b=0;p.due=day()}else if(adv&&p.due<=day()){p.b=Math.min(5,p.b+1);p.due=day(GAP[p.b])}
- p.u=Date.now();S.prog[w.id]=p;S.days[day()]=(S.days[day()]||0)+1;if(good)S.xp=(S.xp||0)+1;save();
+ if(!good)return void rate(w,0);
+ if(adv)return void rate(w,2);
+ S.days[day()]=(S.days[day()]||0)+1;S.xp=(S.xp||0)+1;
+ if(!pr(w.id))S.prog[w.id]={l:1,t:Date.now(),b:0,due:day(),f:day(),u:Date.now()};
+ save();
 }
 function speak(w){try{const u=new SpeechSynthesisUtterance(w.d==="ru-abc"?w.t.split(" ")[0]:w.t);u.lang=C[S.course].lang;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
-const sayBtn=w=>"speechSynthesis" in window&&!w.q?el("button",{type:"button",onclick:()=>speak(w)},"Eshitish"):null;
+const sayBtn=w=>"speechSynthesis" in window&&!w.q?el("button",{type:"button",onclick:e=>{e.stopPropagation();speak(w)}},"Eshitish"):null;
 const mastered=items=>items.filter(w=>pr(w.id)&&pr(w.id).b>=3).length;
 let view={tab:location.hash.slice(1)||"bugun",deck:null},session=null,msg="",msgS="",msgG="";
 const SOLO=!window.claude;
@@ -213,13 +243,22 @@ function render(){
  ({bugun:drawHome,bolimlar:drawSections,qiyin:drawTips,reyting:drawRank,zaxira:drawBackup,kartochka:drawCards}[view.tab]||drawHome)(m);
 }
 function start(type,items,dk){session={type,dk,q:[...items],i:0,right:0,wrong:0,shown:false,done:null,opts:null};render();scrollTo(0,0)}
-function next(){session.i++;session.shown=false;session.done=null;session.opts=null;render()}
+function drain(){const s=session;if(!s||!s.learn||!s.learn.length)return;const now=Date.now(),rd=s.learn.filter(x=>x.t<=now);if(rd.length){s.q.push(...rd.map(x=>x.w));s.learn=s.learn.filter(x=>x.t>now)}}
+function next(){session.i++;session.shown=false;session.done=null;session.opts=null;drain();render()}
+function drawWait(m){
+ const s=session,first=Math.min(...s.learn.map(x=>x.t)),t=el("b",{className:"big"},"");let iv=0;
+ const upd=()=>{const sec=Math.max(0,Math.ceil((first-Date.now())/1000));t.textContent=sec>=60?Math.floor(sec/60)+":"+String(sec%60).padStart(2,"0"):sec+" soniya";if(sec<=0){clearInterval(iv);if(session===s)render()}};
+ iv=setInterval(()=>{if(!t.isConnected){clearInterval(iv);return}upd()},500);
+ m.append(el("div",{className:"row"},el("button",{onclick:()=>go(view.tab,view.deck)},"← Chiqish")),el("div",{className:"rcard waitc"},el("div",{className:"rlab"},"Keyingi karta"),t,el("div",{className:"mut"},s.learn.length+" ta karta qisqa kutmoqda")),el("button",{className:"pri",onclick:()=>{s.learn.forEach(x=>x.t=0);render()}},"Hozir ko‘rsatish"),el("button",{onclick:()=>go("bugun")},"Tugatish"));
+ upd();
+}
 function drawHome(m){
  const c=C[S.course],q=todayQueue(),n=S.days[day()]||0,goal=S.goal||10,tl=tipsOf(),tip=tl.length?tl[new Date().getDate()%tl.length]:null;
  m.append(el("div",{className:"hero"},el("div",{className:"nat "+(isJp(c.nat)?"jp":"")},c.nat),el("div",{},q.length?"Bugun "+q.length+" ta so‘z navbatda":"Bugungi navbat bo‘sh, yangi bo‘limni oching"),el("div",{className:"wm "+(isJp(c.wm)?"jp":""),"aria-hidden":"true"},c.wm)));
  const stat=(a,l)=>el("div",{},el("b",{},String(a)),el("span",{className:"mut"},l));
  m.append(el("div",{className:"stats"},stat(q.length,"takrorlash"),stat(streak(),"kun ketma-ket"),stat(S.xp||0,"ball")));
  m.append(el("button",{className:"pri",disabled:!q.length,onclick:()=>start("card",q,{ans:null,auto:1})},"Takrorlashni boshlash"));
+ const its=allItems();if(its.length){const cnt=Array(8).fill(0);its.forEach(w=>{const p=pr(w.id);cnt[p?1+lv0(p):0]++});const nm=["Yangi","1 daq","3 daq","1 kun","5 kun","15 kun","30 kun","60 kun"];m.append(el("div",{className:"panel"},el("div",{className:"sec"},"Eslash bosqichlari"),el("div",{className:"stages"},...cnt.map((n,i)=>el("div",{className:"stage"},el("b",{},String(n)),el("span",{},nm[i]))))))}
  m.append(el("div",{className:"panel"},el("div",{className:"row"},el("b",{className:"grow"},"Bugungi maqsad"),el("span",{className:"mut"},Math.min(n,goal)+" / "+goal+" javob")),el("div",{className:"bar"},el("i",{style:"width:"+Math.min(100,n/goal*100)+"%"}))));
  m.append(el("div",{className:"week"},...[-6,-5,-4,-3,-2,-1,0].map(o=>{const d=new Date();d.setDate(d.getDate()+o);return el("div",{},el("i",{className:S.days[day(o)]?"on":""},String(S.days[day(o)]||"")),el("span",{className:"mut"},["Ya","Du","Se","Ch","Pa","Ju","Sh"][d.getDay()]))})));
  if(tip)m.append(el("div",{className:"panel"},el("div",{className:"sec"},"Kun maslahati"),el("h3",{},tip.h),el("div",{},tip.x),el("button",{onclick:()=>go("bolimlar",tip.go)},"Mashq qilish")));
@@ -389,7 +428,7 @@ function drawRank(m){
 const normRu=x=>x.normalize("NFC").replace(/́/g,"").toLowerCase().replace(/ё/g,"е").replace(/[.,!?;:«»"“”—–…-]/g,"").replace(/\s+/g," ").trim();
 const normJa=x=>x.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/ou|oo/g,"o").replace(/uu/g,"u").replace(/ei/g,"e").replace(/[.,!?;:«»"“”—–…-]/g,"").replace(/\s+/g,"");
 function drawSession(m){
- const s=session,w=s.q[s.i],dk=s.dk;
+ const s=session;drain();if(!s.q[s.i]&&s.learn&&s.learn.length)return drawWait(m);const w=s.q[s.i],dk=s.dk;
  m.append(el("div",{className:"row"},el("button",{onclick:()=>go(view.tab,view.deck)},"← Chiqish"),el("span",{className:"mut"},w?(s.i+1)+" / "+s.q.length:"Yakunlandi")));
  if(!w){m.append(el("div",{className:"card"},el("div",{className:"glyph"},"✓"),el("div",{className:"qtext"},"To‘g‘ri: "+s.right+" · Xato: "+s.wrong)),el("button",{className:"pri",onclick:()=>go("bugun")},"Bosh sahifaga"));return}
  m.append(el("div",{className:"bar"},el("i",{style:"width:"+s.i/s.q.length*100+"%"})));
@@ -413,9 +452,13 @@ function drawSession(m){
  const gc=isJp(front)||(front===w.t&&!ru&&isJp(w.t))?"jp":"";
  if(s.type==="card"){
   const k2=dk.auto?(w.d&&w.d.startsWith("ja-")&&(w.d==="ja-hira"||w.d==="ja-kata"||w.d==="ja-daku"||w.d==="ja-conf")?"r":"m"):key,back=w[k2];
-  m.append(el("div",{className:"card"},el("div",{className:"glyph "+gc+lc(front)},front),s.shown&&el("div",{className:"ans"},back),s.shown&&w.r&&k2!=="r"&&el("div",{className:"qtext"},w.r),s.shown&&w.n&&el("div",{className:"mut"},w.n),(s.shown||!rev)&&sayBtn(w)));
-  const grade=g=>{rec(g,true);if(!g)s.q.push(w);next()};
-  m.append(s.shown?el("div",{className:"row"},el("button",{className:"grow no",onclick:()=>grade(false)},"Bilmadim"),el("button",{className:"grow ok",onclick:()=>grade(true)},"Bildim")):el("button",{className:"pri",onclick:()=>{s.shown=true;render()}},"Javobni ko‘rsatish"));
+  const p=pr(w.id),c=lv0(p),dueNow=!p||dts(p)<=Date.now(),LAB={t:S.course==="ru"?"Ruscha":"Yaponcha",m:"O‘zbekcha",r:"O‘qilishi"};
+  const when=r=>(r>0&&!dueNow)?"o‘zgarmaydi":LVN[Math.max(0,Math.min(6,c+r-1))];
+  m.append(el("div",{className:"rcard",onclick:()=>{if(!s.shown){s.shown=true;render()}}},el("div",{className:"rlab"},LAB[rev?"m":"t"]),el("div",{className:"glyph "+gc+lc(front)},front),
+   ...(s.shown?[el("hr",{className:"rsep"}),el("div",{className:"rlab"},LAB[k2]),el("div",{className:"rans"+(isJp(back)?" jp":"")},back),w.r&&k2!=="r"?el("div",{className:"qtext"},w.r):null,w.n?el("div",{className:"mut"},w.n):null]:[]),
+   (s.shown||!rev)&&sayBtn(w)));
+  const RB=[["Eslolmadim",0],["O‘rtacha",1],["Aniq esladim",2]];
+  m.append(s.shown?el("div",{className:"rate"},...RB.map(([t,r])=>el("button",{className:"rb r"+r,onclick:()=>{const res=rate(w,r);r>0?s.right++:s.wrong++;if(res&&res.l<2)s.learn=[...(s.learn||[]),{w,t:res.t}];next()}},el("b",{},t),el("span",{},when(r))))):el("button",{className:"pri show",onclick:()=>{s.shown=true;render()}},"Javobni ko‘rsatish"));
   return;
  }
  m.append(el("div",{className:"card"},el("div",{className:"glyph "+gc+lc(front)},front),!rev&&sayBtn(w)));
