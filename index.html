@@ -334,7 +334,7 @@ function appBack(){
  if(now-lastBack<2000){try{AppPl&&AppPl.exitApp()}catch(e){}}
  else{lastBack=now;toast("Chiqish uchun yana bosing")}
 }
-try{const C=window.Capacitor;if(C&&C.registerPlugin&&(!C.isNativePlatform||C.isNativePlatform())){AppPl=C.registerPlugin("App");const h=AppPl.addListener("backButton",appBack);if(h&&h.catch)h.catch(()=>{})}}catch(e){}
+try{const C=window.Capacitor;if(C&&(!C.isNativePlatform||C.isNativePlatform())){AppPl=plug("App");const h=AppPl.addListener("backButton",appBack);if(h&&h.catch)h.catch(()=>{})}}catch(e){}
 function render(){
  document.documentElement.dataset.course=S.course;
  $("seg").replaceChildren(...["ru","ja"].map(c=>el("button",{type:"button",className:isJp(C[c].short)?"jp":"","aria-pressed":S.course===c,onclick:()=>{if(S.course===c)return;S.course=c;save();view.deck=null;session=null;render()}},C[c].short)));
@@ -535,6 +535,7 @@ function drawTips(m){
  tipsOf().forEach(t=>m.append(el("div",{className:"panel"},el("h3",{},t.h),el("div",{},t.x),el("button",{onclick:()=>go("bolimlar",t.go)},"Mashq qilish"))));
 }
 const isNat=()=>{try{const C=window.Capacitor;return !!(C&&C.isNativePlatform&&C.isNativePlatform())}catch(e){return false}};
+const plug=n=>{const C=window.Capacitor;if(!C)throw new Error("Capacitor topilmadi");if(C.Plugins&&C.Plugins[n])return C.Plugins[n];if(typeof C.registerPlugin==="function")return C.registerPlugin(n);throw new Error("«"+n+"» moduli ilovada yo‘q. Yangi APK yig‘ilganini tekshiring.")};
 const errTxt=e=>String(e&&(e.message||e.errorMessage)||e||"");
 async function shareBackup(){
  const d=new Date(),ds=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
@@ -542,9 +543,9 @@ async function shareBackup(){
  S.lb=Date.now();save();
  const C=window.Capacitor;
  if(isNat()){
-  const SH=C.registerPlugin("Share");let e1="";
+  let SH,e1="";try{SH=plug("Share")}catch(e){throw e}
   try{
-   const FS=C.registerPlugin("Filesystem");
+   const FS=plug("Filesystem");
    const r=await FS.writeFile({path:name,data:txt,directory:"CACHE",encoding:"utf8"});
    await SH.share({title:name,files:[r.uri],dialogTitle:"Zaxira faylini ulashish"});return "";
   }catch(e){if(/cancel|dismiss/i.test(errTxt(e)))return "";e1=errTxt(e)}
