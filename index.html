@@ -535,31 +535,37 @@ function drawTips(m){
  tipsOf().forEach(t=>m.append(el("div",{className:"panel"},el("h3",{},t.h),el("div",{},t.x),el("button",{onclick:()=>go("bolimlar",t.go)},"Mashq qilish"))));
 }
 const isNat=()=>{try{const C=window.Capacitor;return !!(C&&C.isNativePlatform&&C.isNativePlatform())}catch(e){return false}};
-async function saveFile(full){
+const errTxt=e=>String(e&&(e.message||e.errorMessage)||e||"");
+async function shareBackup(){
  const d=new Date(),ds=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
- const data=full?{v:2,S}:{v:2,S:{words:S.words,gt:S.gt,gq:S.gq}};
- const txt=JSON.stringify(data),name=(full?"soz-daftari-zaxira-":"soz-daftari-sozlar-")+ds+".json";
- if(full){S.lb=Date.now();save()}
+ const txt=JSON.stringify({v:2,S}),name="soz-daftari-zaxira-"+ds+".json";
+ S.lb=Date.now();save();
+ const C=window.Capacitor;
  if(isNat()){
-  const FS=window.Capacitor.registerPlugin("Filesystem"),SH=window.Capacitor.registerPlugin("Share");
-  const r=await FS.writeFile({path:name,data:txt,directory:"CACHE",encoding:"utf8"});
-  await SH.share({title:name,url:r.uri,dialogTitle:"Faylni yuborish yoki saqlash"});
- }else{
-  const a=el("a",{href:URL.createObjectURL(new Blob([txt],{type:"application/json"})),download:name});document.body.append(a);a.click();a.remove();
+  const SH=C.registerPlugin("Share");let e1="";
+  try{
+   const FS=C.registerPlugin("Filesystem");
+   const r=await FS.writeFile({path:name,data:txt,directory:"CACHE",encoding:"utf8"});
+   await SH.share({title:name,files:[r.uri],dialogTitle:"Zaxira faylini ulashish"});return "";
+  }catch(e){if(/cancel|dismiss/i.test(errTxt(e)))return "";e1=errTxt(e)}
+  try{await SH.share({title:name,text:txt,dialogTitle:"Zaxira matnini ulashish"});return "Fayl o‘rniga matn yuborildi ("+e1+")."}catch(e){if(/cancel|dismiss/i.test(errTxt(e)))return "";throw new Error(e1+" / "+errTxt(e))}
  }
- return name;
+ try{const f=new File([txt],name,{type:"application/json"});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});return ""}}catch(e){if(e&&e.name==="AbortError")return ""}
+ const a=el("a",{href:URL.createObjectURL(new Blob([txt],{type:"application/json"})),download:name});document.body.append(a);a.click();a.remove();
+ return "Fayl yuklab olindi: "+name;
 }
 function drawBackup(m){
- const ta=el("textarea",{id:"bk",rows:5,placeholder:"Zaxira matni shu yerga qo‘yiladi"}),note=el("div",{className:"mut",role:"status"});
- const fin=el("input",{type:"file",id:"bkfile",accept:".json,application/json,text/plain",hidden:true});
- const restore=txt=>{try{const d=JSON.parse(txt),x=d&&d.S;if(!x||typeof x!=="object")throw 0;const cnt=()=>Object.values(S.words).filter(w=>!w.x).length,n0=cnt();S=merge(obj(x),S,false);save();note.textContent="Tiklandi. Yangi kartochkalar: "+Math.max(0,cnt()-n0)+".";render()}catch(e){note.textContent="Fayl noto‘g‘ri. So‘z Daftari zaxira faylini tanlang."}};
- fin.onchange=()=>{const f=fin.files[0];if(!f)return;const r=new FileReader();r.onload=()=>restore(String(r.result));r.onerror=()=>{note.textContent="Faylni o‘qib bo‘lmadi."};r.readAsText(f);fin.value=""};
- const run=full=>async()=>{note.textContent="";try{const n=await saveFile(full);note.textContent=isNat()?"Fayl tayyor: "+n:"Fayl yuklandi: "+n}catch(e){if(!/cancel/i.test(String(e&&e.message||e)))note.textContent="Faylni yaratib bo‘lmadi. Pastdagi matn usulidan foydalaning."}};
- m.append(el("h2",{},"Zaxira"),el("div",{className:"mut"},"Natijalar va so‘zlaringiz faqat shu telefonda saqlanadi. Telefon almashtirsangiz yoki ilovani o‘chirsangiz yo‘qoladi, shuning uchun vaqti-vaqti bilan zaxira fayl oling. Oxirgi zaxira: "+(S.lb?Math.floor((Date.now()-S.lb)/864e5)+" kun oldin":"hali olinmagan")+"."));
- m.append(el("div",{className:"panel"},el("h3",{},"Zaxira fayl olish"),el("div",{className:"mut"},"Hamma narsa (so‘zlar, grammatika, natijalar) bitta faylga saqlanadi. Ochilgan oynadan Telegram, Fayllar yoki Drive'ni tanlang."),el("button",{className:"pri",onclick:run(true)},"Zaxira faylini olish")));
- m.append(el("div",{className:"panel"},el("h3",{},"Do‘stga yuborish"),el("div",{className:"mut"},"Faqat kartochkalar va grammatika mavzulari, sizning natijalaringizsiz. Do‘stingiz uni Tiklash orqali o‘z ilovasiga qo‘shadi."),el("button",{onclick:run(false)},"So‘zlar faylini yuborish")));
- m.append(el("div",{className:"panel"},el("h3",{},"Fayldan tiklash"),el("div",{className:"mut"},"Zaxira yoki do‘st yuborgan faylni tanlang. Sizdagi ma’lumotlar o‘chmaydi, yangilari qo‘shiladi."),fin,el("button",{className:"pri",onclick:()=>fin.click()},"Fayl tanlash"),note));
- m.append(el("details",{className:"panel"},el("summary",{},"Matn orqali (zaxira usul)"),el("div",{className:"mut"},"Fayl ishlamasa, matn nusxalab saqlang."),ta,el("div",{className:"row"},el("button",{onclick:async()=>{S.lb=Date.now();save();ta.value=JSON.stringify({v:2,S});ta.select();try{await navigator.clipboard.writeText(ta.value);note.textContent="Nusxalandi."}catch(e){note.textContent="Matn maydonda turibdi, qo‘lda nusxalang."}}},"Matnni olish"),el("button",{onclick:()=>restore(ta.value)},"Matndan tiklash"))));
+ const note=el("div",{className:"msg",role:"status",hidden:true,style:"border-color:var(--line);overflow-wrap:anywhere"});
+ const say=(t,bad)=>{note.hidden=!t;note.textContent=t;note.style.borderColor=bad?"var(--no)":"var(--ok)";note.style.color=bad?"var(--no)":"var(--ok)"};
+ const fin=el("input",{type:"file",id:"bkfile",accept:"*/*",hidden:true});
+ const restore=txt=>{try{const d=JSON.parse(txt),x=d&&d.S;if(!x||typeof x!=="object")throw 0;const cnt=()=>Object.values(S.words).filter(w=>!w.x).length,n0=cnt();S=merge(obj(x),S,false);save();window.__bm="Tiklandi. Yangi kartochkalar: "+Math.max(0,cnt()-n0)+".";render()}catch(e){say("Fayl noto‘g‘ri. So‘z Daftari zaxira faylini tanlang.",true)}};
+ fin.onchange=()=>{const f=fin.files[0];if(!f)return;const r=new FileReader();r.onload=()=>restore(String(r.result));r.onerror=()=>say("Faylni o‘qib bo‘lmadi.",true);r.readAsText(f);fin.value=""};
+ const sb=el("button",{className:"pri",onclick:async()=>{say("");sb.disabled=true;try{const t=await shareBackup();if(t)say(t)}catch(e){say("Ulashib bo‘lmadi: "+errTxt(e),true)}sb.disabled=false}},"Zaxira faylini ulashish");
+ m.append(el("h2",{},"Zaxira"),el("div",{className:"mut"},"So‘zlaringiz va natijalaringiz faqat shu telefonda saqlanadi. Oxirgi zaxira: "+(S.lb?Math.floor((Date.now()-S.lb)/864e5)+" kun oldin":"hali olinmagan")+"."));
+ m.append(el("div",{className:"panel"},el("h3",{},"Zaxira faylini ulashish"),el("div",{className:"mut"},"Hamma kartochka, grammatika va natijalar bitta faylga yig‘iladi. Ochilgan oynadan Telegram, Fayllar yoki boshqa ilovani tanlab yuborasiz."),sb));
+ m.append(el("div",{className:"panel"},el("h3",{},"Fayl yuklash"),el("div",{className:"mut"},"Avval yuborilgan zaxira faylini tanlang. Sizdagi ma’lumotlar o‘chmaydi, yangilari qo‘shiladi. Do‘stingiz yuborgan fayl ham shunday qo‘shiladi."),fin,el("button",{onclick:()=>fin.click()},"Fayl yuklash")));
+ m.append(note);
+ if(window.__bm){say(window.__bm);window.__bm=""}
 }
 function drawRank(m){
  m.append(el("h2",{},"Reyting"));
