@@ -36,6 +36,36 @@ jobs:
           npx cap add android
           npx cap sync android
 
+      - name: Orqaga tugmasi (ikki marta bosib chiqish)
+        run: |
+          f=$(find android/app/src/main/java -name MainActivity.java | head -1)
+          pkg=$(grep -m1 '^package ' "$f")
+          cat > "$f" <<EOF
+          $pkg
+
+          import android.os.Bundle;
+          import androidx.activity.OnBackPressedCallback;
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {
+            @Override
+            public void onCreate(Bundle savedInstanceState) {
+              super.onCreate(savedInstanceState);
+              getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+                @Override
+                public void handleOnBackPressed() {
+                  if (getBridge() == null || getBridge().getWebView() == null) { finish(); return; }
+                  getBridge().getWebView().evaluateJavascript(
+                    "(function(){try{return window.__appBack?window.__appBack():'exit'}catch(e){return 'exit'}})()",
+                    value -> { if (value == null || value.contains("exit")) { finish(); } });
+                }
+              });
+            }
+          }
+          EOF
+          sed -i 's/^          //' "$f"
+          cat "$f"
+
       - name: Ikonka va versiya
         run: |
           for d in android/app/src/main/res/mipmap-*dpi; do
