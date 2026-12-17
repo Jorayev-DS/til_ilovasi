@@ -66,6 +66,20 @@ jobs:
           sed -i 's/^          //' "$f"
           cat "$f"
 
+      - name: Eslatma uchun ruxsatlar va ikonka
+        run: |
+          mf=android/app/src/main/AndroidManifest.xml
+          for p in POST_NOTIFICATIONS RECEIVE_BOOT_COMPLETED; do
+            grep -q "android.permission.$p" "$mf" || sed -i "s#</manifest>#    <uses-permission android:name=\"android.permission.$p\" />\n</manifest>#" "$mf"
+          done
+          mkdir -p android/app/src/main/res/drawable
+          cat > android/app/src/main/res/drawable/ic_stat.xml <<'EOF'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+            <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd" android:pathData="M5,4h14a2,2 0 0 1 2,2v12a2,2 0 0 1 -2,2H5a2,2 0 0 1 -2,-2V6a2,2 0 0 1 2,-2zM7,9v2h10V9zM7,13v2h7v-2z"/>
+          </vector>
+          EOF
+          grep -c "uses-permission" "$mf"
+
       - name: Ikonka va versiya
         run: |
           for d in android/app/src/main/res/mipmap-*dpi; do
