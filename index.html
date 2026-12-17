@@ -201,8 +201,12 @@ details[open]>summary::after{transform:rotate(-135deg)}
 .rpt>div{background:var(--bg);border-radius:14px;padding:10px 12px;min-width:0}
 .rpt b{display:block;font-size:1.35rem;color:var(--acc);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .rpt span{font-size:.8rem}
+.logo{padding:0;border:0;cursor:pointer}
+.logo.cur{box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 35%,transparent)}
+.logo.big{width:64px;height:64px;border-radius:20px;font-size:2rem;flex:none}
+.fl{display:flex;flex-direction:column;gap:4px;font-weight:600}
 </style>
-<header class="gut"><div class="bw"><div class="logo" id="logo" aria-hidden="true"></div><div><div class="brand">So‘z <span>Daftari</span></div><div class="mut" id="sync">Yuklanmoqda…</div></div></div><div class="seg" id="seg" role="group" aria-label="Kurs"></div></header>
+<header class="gut"><div class="bw"><button type="button" class="logo" id="logo" aria-label="Profil va sozlamalar"></button><div><div class="brand">So‘z <span>Daftari</span></div><div class="mut" id="sync">Yuklanmoqda…</div></div></div><div class="seg" id="seg" role="group" aria-label="Kurs"></div></header>
 <main class="gut" id="main"></main>
 <nav class="tabs" aria-label="Bo‘limlar"><div class="gut" id="tabs"></div></nav>
 <script>
@@ -341,9 +345,16 @@ function record0(w,good,adv){
  save();
 }
 const noAc=x=>String(x).replace(/\u0301/g,"");
-function speakText(text,lang,rate){try{const u=new SpeechSynthesisUtterance(noAc(text));u.lang=lang;u.rate=rate||S.tts||1;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+const hasTTS=()=>isNat()||"speechSynthesis" in window;
+function speakText(text,lang,rate){
+ const t=noAc(text),rt=rate||S.tts||1;
+ if(isNat()){
+  try{plug("TextToSpeech").speak({text:t,lang,rate:rt,pitch:1,volume:1,category:"ambient"}).catch(e=>toast("Ovoz chiqmadi: "+errTxt(e)+". Telefonda "+(String(lang).startsWith("ja")?"yapon":"rus")+" ovozi yuklanganini tekshiring.",5000));return}catch(e){}
+ }
+ try{const u=new SpeechSynthesisUtterance(t);u.lang=lang;u.rate=rt;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}
+}
 function speak(w){speakText(w.d==="ru-abc"?w.t.split(" ")[0]:w.t,C[S.course].lang)}
-const sayBtn=w=>"speechSynthesis" in window&&!w.q?el("button",{type:"button",onclick:e=>{e.stopPropagation();speak(w)}},"Eshitish"):null;
+const sayBtn=w=>hasTTS()&&!w.q?el("button",{type:"button",onclick:e=>{e.stopPropagation();speak(w)}},"Eshitish"):null;
 const mastered=items=>items.filter(w=>pr(w.id)&&pr(w.id).b>=3).length;
 let view={tab:location.hash.slice(1)||"bugun",deck:null},session=null,msg="",msgS="",msgG="";
 const SOLO=!window.claude;
@@ -377,11 +388,11 @@ function render(){
  $("seg").replaceChildren(...["ru","ja"].map(c=>el("button",{type:"button",className:isJp(C[c].short)?"jp":"","aria-pressed":S.course===c,onclick:()=>{if(S.course===c)return;S.course=c;save();view.deck=null;session=null;render()}},C[c].short)));
  window.TI={"statistika":"<path d=\"M3 3v18h18\"/><path d=\"M7 15l4-5 3 3 5-7\"/>","bugun": "<path d=\"M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-4v-6H8v6H4a1 1 0 0 1-1-1z\"/>", "bolimlar": "<rect x=\"3\" y=\"3\" width=\"7.5\" height=\"7.5\" rx=\"2\"/><rect x=\"13.5\" y=\"3\" width=\"7.5\" height=\"7.5\" rx=\"2\"/><rect x=\"3\" y=\"13.5\" width=\"7.5\" height=\"7.5\" rx=\"2\"/><rect x=\"13.5\" y=\"13.5\" width=\"7.5\" height=\"7.5\" rx=\"2\"/>", "kartochka": "<rect x=\"3\" y=\"7\" width=\"18\" height=\"13\" rx=\"2.5\"/><path d=\"M7 3.5h10\"/><path d=\"M8 13.5h8\"/>", "zaxira": "<path d=\"M12 4v11m0 0l-4-4m4 4l4-4\"/><path d=\"M4 20h16\"/>", "reyting": "<path d=\"M6 20v-9m6 9V4m6 16v-6\"/>"};
  $("tabs").replaceChildren(...tabsFor().map(([k,n])=>{const ic=el("span",{className:"ic"});ic.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+(TI[k]||"")+"</svg>";return el("button",{type:"button","aria-current":view.tab===k&&!session?"page":null,onclick:()=>go(k)},ic,el("span",{},n))}));
- const lg=$("logo");lg.textContent=S.course==="ja"?"あ":"Я";lg.className="logo"+(S.course==="ja"?" jp":"");
+ const lg=$("logo");lg.textContent=S.course==="ja"?"あ":"Я";lg.className="logo"+(S.course==="ja"?" jp":"")+(view.tab==="profil"&&!session?" cur":"");lg.onclick=()=>go("profil");
  const m=$("main");m.replaceChildren();
  {const key=view.tab+"|"+(view.deck||"")+"|"+(session?1:0)+"|"+S.course;if(key!==window.__vk){window.__vk=key;m.classList.remove("enter");void m.offsetWidth;m.classList.add("enter");clearTimeout(window.__et);window.__et=setTimeout(()=>m.classList.remove("enter"),450)}}
  if(session)return drawSession(m);
- ({bugun:drawHome,bolimlar:drawSections,qiyin:drawTips,reyting:drawRank,zaxira:drawBackup,kartochka:drawCards,statistika:drawStats}[view.tab]||drawHome)(m);
+ ({bugun:drawHome,bolimlar:drawSections,qiyin:drawTips,reyting:drawRank,zaxira:drawBackup,kartochka:drawCards,statistika:drawStats,profil:drawProfile}[view.tab]||drawHome)(m);
 }
 function start(type,items,dk){session={type,dk,q:[...items],i:0,right:0,wrong:0,shown:false,done:null,opts:null};nav({tab:view.tab,deck:view.deck,sess:true,d:(hs().d||0)+1},false);render();scrollTo(0,0)}
 function drain(){const s=session;if(!s||!s.learn||!s.learn.length)return;const now=Date.now(),rd=s.learn.filter(x=>x.t<=now);if(rd.length){s.q.push(...rd.map(x=>x.w));s.learn=s.learn.filter(x=>x.t>now)}}
@@ -406,9 +417,7 @@ function drawHome(m){
  m.append(el("button",{onclick:()=>go("statistika")},"Haftalik hisobot va statistika"));
  if(tip)m.append(el("div",{className:"panel"},el("div",{className:"sec"},"Kun maslahati"),el("h3",{},tip.h),el("div",{},tip.x),el("button",{onclick:()=>go("bolimlar",tip.go)},"Mashq qilish")));
  if(!allItems().length){const eic=el("div",{className:"eico"});eic.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+TI.kartochka+"</svg>";m.append(el("div",{className:"panel empty"},eic,el("h3",{},"Birinchi kartochkangizni qo‘shing"),el("div",{className:"mut"},"Kartochkalar tabiga o‘tib, so‘z va gaplaringizni shablon bilan qo‘shing. Ular o‘zi kunlik takrorlashga tushadi."),el("button",{className:"pri",onclick:()=>go("kartochka")},"Kartochkalar tabi")))}
- m.append(el("details",{},el("summary",{},"Sozlamalar"),el("div",{className:"stack"},
-  el("label",{style:"display:flex;gap:10px;align-items:flex-start"},el("input",{type:"checkbox",id:"rev",checked:S.rev,style:"margin-top:3px",onchange:e=>{S.rev=e.target.checked;save()}}),"So‘z mashqlarida avval o‘zbekcha ko‘rsatilsin"),
-  el("label",{},"Kunlik maqsad",el("select",{id:"goal",onchange:e=>{S.goal=+e.target.value;save();render()}},...[5,10,20,30,50].map(x=>el("option",{value:x,selected:x===goal},x+" ta javob")))),el("label",{},"Kuniga yangi so‘z va gaplar",el("select",{id:"newper",onchange:e=>{S.newPer=+e.target.value;save();render()}},...[5,10,15,20,30,50].map(x=>el("option",{value:x,selected:x===newCap()},x+" ta")))),...settingsExtra())));
+ 
 }
 function deckRow(d,tab){
  const n=d.items.length,k=mastered(d.items),jp=isJp(d.items[0]&&d.items[0].t);
@@ -426,7 +435,7 @@ function drawDeck(m,dk){
  if(dk.drill){m.append(el("button",{className:"pri",onclick:()=>start("drill",shuffle(dk.items),dk)},"Mashqni boshlash ("+dk.items.length+" ta)"));return}
  const it=dk.items,uniq=new Set(it.map(w=>w[dk.ans]||"")).size,tItems=it.filter(w=>S.course==="ru"?w.t&&w.m:w.r),q=dueNew(it,newCap());
  const dis=(b,t)=>el("button",{className:b===1?"pri":"",disabled:!!t,onclick:()=>{if(b===1)start("card",q.length?q:shuffle(it).slice(0,newCap()),dk);if(b===2)start("quiz",shuffle(it).slice(0,10),dk);if(b===3)start("type",shuffle(tItems).slice(0,10),dk)}},["","Kartochkalar"+(q.length?" ("+q.length+")":" (mashq)"),"Test","Yozish mashqi"][b]);
- const lis=it.filter(w=>w.t&&w.t.length<=140&&(S.course==="ja"?(w.r||!/[一-鿿]/.test(w.t)):true)),ord=it.filter(w=>{const n=tokensOf(w).length;return w.m&&n>=3&&n<=12}),tts="speechSynthesis" in window;
+ const lis=it.filter(w=>w.t&&w.t.length<=140&&(S.course==="ja"?(w.r||!/[一-鿿]/.test(w.t)):true)),ord=it.filter(w=>{const n=tokensOf(w).length;return w.m&&n>=3&&n<=12}),tts=hasTTS();
   m.append(el("div",{className:"opts"},dis(1,!it.length),dis(2,uniq<4),...(dk.typeOk?[dis(3,!tItems.length),
    el("button",{disabled:!lis.length||!tts,onclick:()=>start("listen",shuffle(lis).slice(0,10),dk)},"Tinglab yozish"),
    el("button",{disabled:!ord.length,onclick:()=>start("order",shuffle(ord).slice(0,10),dk)},"Gapni so‘zlardan yig‘ish")]:[])));
@@ -619,9 +628,10 @@ const normRu=x=>x.normalize("NFC").replace(/́/g,"").toLowerCase().replace(/ё/g
 const normJa=x=>x.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/ou|oo/g,"o").replace(/uu/g,"u").replace(/ei/g,"e").replace(/[.,!?;:«»"“”—–…。、！？「」-]/g,"").replace(/\s+/g,"");
 function drawSession(m){
  const s=session;drain();if(!s.q[s.i]&&s.learn&&s.learn.length)return drawWait(m);const w=s.q[s.i],dk=s.dk;
- m.append(el("div",{className:"row"},el("button",{onclick:()=>back(view.tab,view.deck)},"← Chiqish"),el("span",{className:"mut"},w?(s.i+1)+" / "+s.q.length:"Yakunlandi")));
+ m.append(el("div",{className:"row"},el("button",{onclick:()=>back(view.tab,view.deck)},"← Chiqish"),el("span",{className:"mut"},w?(s.i+1)+" / "+s.q.length:"Yakunlandi"),w&&S.words[w.id]?el("button",{style:"margin-left:auto",onclick:()=>{s.edit=true;render()}},"✎ Tuzatish"):null));
  if(!w){m.append(el("div",{className:"card"},el("div",{className:"glyph"},"✓"),el("div",{className:"qtext"},"To‘g‘ri: "+s.right+" · Xato: "+s.wrong)),el("button",{className:"pri",onclick:home},"Bosh sahifaga"));return}
- m.append(el("div",{className:"bar"},el("i",{style:"width:"+s.i/s.q.length*100+"%"})));
+ if(s.edit&&S.words[w.id]){m.append(el("div",{className:"mut"},"Xato yozilgan so‘z yoki tarjimani tuzating:"),el("ul",{className:"list"},editCardRow(w.id,S.words[w.id],()=>{const x=S.words[w.id];Object.assign(w,{t:x.t,m:x.m,r:x.r||"",n:x.n||""});s.edit=false;render()})));return}
+  m.append(el("div",{className:"bar"},el("i",{style:"width:"+s.i/s.q.length*100+"%"})));
  const lc=t=>{const n=String(t).length,j=isJp(t);return n>(j?14:28)?" long":n>(j?5:10)?" mid":""};
  const rec=(good,adv)=>{record(w,good,adv);good?s.right++:s.wrong++};
   if(s.type==="listen")return drawListen(m,s,w,rec);
@@ -835,19 +845,29 @@ async function applyReminder(quiet){
  await LN.schedule({notifications:[{id:1,title:"So‘z Daftari",body:"Takrorlash vaqti. Bugungi kartochkalar sizni kutyapti.",smallIcon:"ic_stat",schedule:{on:{hour:r.h,minute:r.m},allowWhileIdle:true}}]});
  return quiet?"":"Eslatma o‘rnatildi: har kuni "+pad2(r.h)+":"+pad2(r.m)+".";
 }
-function settingsExtra(){
- const sel=(id,label,opts,cur,fn)=>el("label",{},label,el("select",{id,onchange:e=>fn(e.target.value)},...opts.map(([v,t])=>el("option",{value:String(v),selected:String(v)===String(cur)},t))));
- const rn=el("div",{className:"mut",role:"status"}),rem=S.rem||{on:false,h:20,m:0};
+function drawProfile(m){
+ const c=C[S.course],ja=S.course==="ja",goal=S.goal||10,rem=S.rem||{on:false,h:20,m:0};
+ const sel=(id,label,opts,cur,fn)=>el("label",{className:"fl"},label,el("select",{id,onchange:e=>fn(e.target.value)},...opts.map(([v,t])=>el("option",{value:String(v),selected:String(v)===String(cur)},t))));
+ const rn=el("div",{className:"mut",role:"status"});
  const run=async()=>{rn.textContent="";try{rn.textContent=await applyReminder()}catch(e){rn.textContent="Eslatma o‘rnatilmadi: "+errTxt(e)}};
  const cb=el("input",{type:"checkbox",id:"remon",checked:!!rem.on,style:"margin-top:3px",onchange:e=>{S.rem={...S.rem,on:e.target.checked};save();run()}});
  const tm=el("input",{type:"time",id:"remtime",value:pad2(rem.h)+":"+pad2(rem.m),onchange:e=>{const [h,mi]=(e.target.value||"20:00").split(":").map(Number);S.rem={...S.rem,h,m:mi};save();if(S.rem.on)run()}});
- return [
-  sel("theme","Ko‘rinish",[["auto","Telefon sozlamasiga qarab"],["light","Yorug‘"],["dark","Qorong‘i"]],S.theme||"auto",v=>{S.theme=v;save();applyTheme()}),
+ const av=el("div",{className:"logo big"+(ja?" jp":"")},ja?"あ":"Я");
+ m.append(el("div",{className:"panel",style:"flex-direction:row;align-items:center;gap:14px"},av,el("div",{},el("h2",{},"Profil"),el("div",{className:"mut"},c.name+" · "+streak()+" kun ketma-ket · "+(S.xp||0)+" ball"))));
+ m.append(el("div",{className:"panel"},el("div",{className:"sec"},"Mashq"),
+  sel("goal","Kunlik maqsad",[5,10,20,30,50].map(x=>[x,x+" ta javob"]),goal,v=>{S.goal=+v;save()}),
+  sel("newper","Kuniga yangi so‘z va gaplar",[5,10,15,20,30,50].map(x=>[x,x+" ta"]),newCap(),v=>{S.newPer=+v;save()}),
+  el("label",{style:"display:flex;gap:10px;align-items:flex-start"},el("input",{type:"checkbox",id:"rev",checked:S.rev,style:"margin-top:3px",onchange:e=>{S.rev=e.target.checked;save()}}),"So‘z mashqlarida avval o‘zbekcha ko‘rsatilsin")));
+ m.append(el("div",{className:"panel"},el("div",{className:"sec"},"Ko‘rinish"),
+  sel("theme","Rejim",[["auto","Telefon sozlamasiga qarab"],["light","Yorug‘"],["dark","Qorong‘i"]],S.theme||"auto",v=>{S.theme=v;save();applyTheme()})));
+ m.append(el("div",{className:"panel"},el("div",{className:"sec"},"Ovoz"),
   sel("tts","Ovoz tezligi",[[0.6,"Juda sekin"],[0.8,"Sekin"],[1,"Oddiy"],[1.2,"Tez"]],S.tts||1,v=>{S.tts=+v;save()}),
-  el("button",{onclick:()=>speakText(S.course==="ja"?"こんにちは":"Здравствуйте",C[S.course].lang)},"Ovozni sinab ko‘rish"),
-  el("div",{className:"mut"},"Ovoz chiqmasa: telefon sozlamalarida «Matnni ovozga aylantirish» bo‘limidan "+(S.course==="ja"?"yapon":"rus")+" tilini yuklab oling."),
+  el("button",{onclick:()=>speakText(ja?"こんにちは":"Здравствуйте",c.lang)},"Ovozni sinab ko‘rish"),
+  el("div",{className:"mut"},"Ovoz chiqmasa: telefon sozlamalarida «Matnni ovozga aylantirish» bo‘limidan "+(ja?"yapon":"rus")+" tilini yuklab oling.")));
+ m.append(el("div",{className:"panel"},el("div",{className:"sec"},"Eslatma"),
   el("label",{style:"display:flex;gap:10px;align-items:flex-start"},cb,"Har kuni takrorlashni eslatib turish"),
-  el("label",{},"Eslatma vaqti",tm),rn];
+  el("label",{className:"fl"},"Eslatma vaqti",tm),rn));
+ m.append(el("div",{className:"panel"},el("div",{className:"sec"},"Ma’lumotlar"),el("div",{className:"mut"},"Zaxira faylini olish yoki avval saqlangan faylni yuklash."),el("button",{onclick:()=>go("zaxira")},"Zaxira va tiklash")));
 }
 applyTheme();checkAch(true);
 if(isNat()&&S.rem&&S.rem.on)applyReminder(true).catch(()=>{});
