@@ -615,9 +615,18 @@ function cardList(onCount){
 }
 
 /* ---- AI yordamchi: mavzu bo‘yicha material yaratish ---- */
+function aiScriptBad(mode,txt){
+ const ja=S.course==="ja",cnt=(re)=>(txt.match(re)||[]).length,letters=cnt(/\p{L}/gu)||1;
+ const target=ja?cnt(/[\u3040-\u30ff\u3400-\u9fff]/g):cnt(/[А-Яа-яЁё]/g);
+ if(!target)return "no "+(ja?"Japanese":"Cyrillic")+" letters found";
+ if(mode==="text"){const r=parseTexts(txt);if(!r.ok.length)return "the reading text was not found or has no "+(ja?"Japanese":"Cyrillic")+" body (the title line must start with # and the body must follow)";}
+ if(!ja&&mode==="text"){const r=parseTexts(txt);const b=r.ok[0]?r.ok[0].par.join(" "):"";const c=(b.match(/[А-Яа-яЁё]/g)||[]).length,l=(b.match(/\p{L}/gu)||[]).length||1;if(c/l<0.8)return "the paragraphs are written in Latin letters instead of Cyrillic"}
+ if(mode!=="text"&&target/letters<0.15)return "most of the text is in Latin letters instead of "+(ja?"Japanese script":"Cyrillic")+"";
+ return "";
+}
 function aiMakePrompt(mode,topic,n,lvl,kind){
  const ja=S.course==="ja",L=ja?"Japanese":"Russian";
- const head="You create study material for an Uzbek speaker learning "+L+". Write all Uzbek in Latin script (use o‘ and g‘ with the ‘ character). Level: "+lvl+". Topic: "+topic+'.\nReturn ONLY JSON: {"text": string}. The "text" value must follow the template below EXACTLY, with newline characters, and nothing else (no markdown, no comments).\n';
+ const head="You create study material for an Uzbek speaker learning "+L+". "+(ja?"Write every Japanese word in real Japanese script (hiragana, katakana, kanji). NEVER write Japanese in romaji, except where the template asks for a romaji field.":"Write every Russian word in the Cyrillic alphabet. NEVER transliterate Russian into Latin letters.")+" Write all Uzbek in Latin script (use o‘ and g‘ with the ‘ character). Level: "+lvl+". Topic: "+topic+'.\nReturn ONLY JSON: {"text": string}. The "text" value must follow the template below EXACTLY, with newline characters, and nothing else (no markdown, no comments).\n';
  if(mode==="gram")return head+"Create ONE grammar topic with a short rule and exactly "+n+" test questions.\nTemplate:\n# <topic title in Uzbek>\n> <rule explanation in Uzbek, 2 to 5 short lines, each line starts with > >\n\n<sentence in "+L+" with the gap written as ___ (optionally a hint in brackets)>\n+ <correct answer>\n- <wrong option>\n- <wrong option>\n- <wrong option>\n? <one short Uzbek line explaining why>\n\n(blank line between questions; every question has exactly one + line, three - lines and one ? line; the + and - answers are in "+L+"; all "+n+" questions are different and test the topic).";
  if(mode==="sent")return head+"Create "+n+" useful, natural example sentences or short phrases about the topic, each with its Uzbek translation.\n"+(ja?"Template, one item per line: <Japanese> = <Uzbek translation> = <romaji, plain ASCII, no macrons>":"Template: lines alternate. Odd line: the Russian sentence, with an apostrophe right after the stressed vowel in every word of 2 or more syllables (example: Я люблю чита'ть). Even line: its Uzbek translation. No blank lines, no numbering.");
  const hi=/^(B2|C1|C2|N2|N1)$/.test(lvl),mid=/^(B1|N3)$/.test(lvl);
@@ -646,12 +655,20 @@ function drawAiMake(m){
   if(!lvl){st.textContent="Darajani tanlang.";return}
   if(!aiCfg().key){st.textContent="AI kalit kiritilmagan. Profil → Sun’iy intellekt bo‘limida kiriting.";return}
   go1.disabled=true;res.replaceChildren();st.textContent="AI yozmoqda, bu yarim daqiqagacha vaqt olishi mumkin…";
-  const n=mode==="gram"?nGram:mode==="sent"?nSent:nQ;aiTimeout=90000;
+  const n=mode==="gram"?nGram:mode==="sent"?nSent:nQ,L2=ja?"Japanese":"Russian";aiTimeout=90000;
   try{
-   const rr=await aiAsk(aiMakePrompt(mode,t,n,lvl,kind));let txt=String(rr.text||"").replace(/\r/g,"").trim();
+   let txt="",extra="";
+   for(let a=0;a<3;a++){
+    const rr=await aiAsk(aiMakePrompt(mode,t,n,lvl,kind)+extra);
+    txt=String(rr.text||"").replace(/\r/g,"").replace(/```[a-z]*/g,"").replace(/\*\*/g,"").trim();
+    if(mode==="gram"&&!/^#/.test(txt))txt="# "+t+"\n"+txt;
+    if(mode==="text"&&!/^#/m.test(txt))txt="# "+t+"\n"+txt;
+    const bad=aiScriptBad(mode,txt);if(!bad)break;
+    if(a===2)throw new Error("AI "+(ja?"yaponcha":"ruscha")+" matnni to‘g‘ri yozmadi ("+bad+"). Qayta «Yaratish» ni bosing.");
+    st.textContent="AI javobi noto‘g‘ri chiqdi, qayta urinmoqda…";
+    extra="\n\nIMPORTANT: your previous answer was rejected because "+bad+". Write the "+L2+" text ONLY in "+(ja?"Japanese script (kana and kanji)":"the Cyrillic alphabet")+", never in Latin letters or romaji, and follow the template exactly.";
+   }
    if(!txt)throw new Error("Javob bo‘sh");
-   if(mode==="gram"&&!/^#/.test(txt))txt="# "+t+"\n"+txt;
-   if(mode==="text"&&!/^#/m.test(txt))txt="# "+t+"\n"+txt;
    st.textContent="Tayyor. Pastda ko‘rib chiqing, kerak bo‘lsa o‘zgartiring, so‘ng «Tekshirish» va «Hammasini qo‘shish» ni bosing. AI xato qilishi mumkin, tarjima va javoblarni tekshirib oling.";
    const form=mode==="gram"?gramForm(null):mode==="sent"?sentForm():textForm(null);
    const ta=form.querySelector("textarea");if(ta){ta.value=txt}
