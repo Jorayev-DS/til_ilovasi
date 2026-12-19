@@ -213,6 +213,10 @@ details[open]>summary::after{transform:rotate(-135deg)}
 .reads{display:flex;gap:6px}.reads i{width:14px;height:14px;border-radius:50%;border:2px solid var(--acc)}.reads i.on{background:var(--acc)}
 .sheet{position:sticky;bottom:calc(78px + env(safe-area-inset-bottom,0px));z-index:5;background:var(--paper);border:1px solid var(--line);border-radius:20px;padding:14px 16px;box-shadow:0 18px 40px -12px rgba(0,0,0,.35);display:flex;flex-direction:column;gap:8px}
 .sheet[hidden]{display:none}
+.rdbar{position:fixed;right:max(10px,env(safe-area-inset-right,0px));bottom:calc(88px + env(safe-area-inset-bottom,0px));z-index:20;display:flex;align-items:center;gap:4px;padding:4px 10px 4px 4px;border-radius:999px;background:var(--paper);border:1px solid var(--line);box-shadow:0 8px 24px -8px rgba(0,0,0,.35);opacity:.92}
+.rdbar button{width:40px;height:40px;min-height:0;padding:0;border-radius:50%;display:grid;place-items:center}
+.rdbar .mut{font-size:.8rem;min-width:2.2em;text-align:center;font-variant-numeric:tabular-nums}
+body.sheeton .rdbar{bottom:calc(290px + env(safe-area-inset-bottom,0px))}
 .sheet .sw{font-size:1.35rem;overflow-wrap:anywhere}.sheet .str{font-size:1.15rem;font-weight:600;overflow-wrap:anywhere}
 .row.wrap{flex-wrap:wrap}.sm{padding:8px 12px;font-size:.9rem}
 
@@ -404,6 +408,7 @@ function render(){
  const lg=$("logo");lg.textContent=S.course==="ja"?"あ":"Я";lg.className="logo"+(S.course==="ja"?" jp":"")+(view.tab==="profil"&&!session?" cur":"");lg.onclick=()=>go("profil");
  const m=$("main");m.replaceChildren();
  {const key=view.tab+"|"+(view.deck||"")+"|"+(session?1:0)+"|"+S.course;if(key!==window.__vk){window.__vk=key;m.classList.remove("enter");void m.offsetWidth;m.classList.add("enter");clearTimeout(window.__et);window.__et=setTimeout(()=>m.classList.remove("enter"),450)}}
+ if(!String(view.deck||"").startsWith("matn:")||session)rdStop();
  if(session)return drawSession(m);
  ({bugun:drawHome,bolimlar:drawSections,qiyin:drawTips,reyting:drawRank,zaxira:drawBackup,kartochka:drawCards,statistika:drawStats,profil:drawProfile}[view.tab]||drawHome)(m);
 }
@@ -1067,6 +1072,42 @@ function textForm(edit){
   ta,el("div",{className:"row"},...(edit?[]:[el("button",{className:"grow",onclick:()=>{ta.value=TX_DEMO;out.replaceChildren()}},"Namuna qo‘yish")]),el("button",{className:"grow",onclick:check},"Tekshirish")),out,
   el("button",{className:"pri",onclick:commit},edit?"Saqlash":"Hammasini qo‘shish"));
 }
+
+/* ---- matnni o‘qib berish: pauza / davom / to‘xtatish ---- */
+const RD={s:[],i:0,st:"idle",tok:0,lang:"ru-RU"};
+function rdSpeakOne(t){
+ const txt=noAc(t),rt=S.tts||1;
+ if(isNat())return plug("TextToSpeech").speak({text:txt,lang:RD.lang,rate:rt,pitch:1,volume:1,category:"ambient"});
+ return new Promise((ok,no)=>{try{const u=new SpeechSynthesisUtterance(txt);u.lang=RD.lang;u.rate=rt;u.onend=ok;u.onerror=ok;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){no(e)}});
+}
+function rdHalt(){try{if(isNat())plug("TextToSpeech").stop().catch(()=>{});else speechSynthesis.cancel()}catch(e){}}
+async function rdLoop(tok){
+ while(RD.st==="play"&&tok===RD.tok&&RD.i<RD.s.length){
+  try{await rdSpeakOne(RD.s[RD.i])}catch(e){if(tok===RD.tok){RD.st="idle";RD.tok++;toast("Ovoz chiqmadi: "+errTxt(e)+". Telefonda rus ovozi yuklanganini tekshiring.",5000);rdPaint()}return}
+  if(tok!==RD.tok||RD.st!=="play")return;
+  RD.i++;rdPaint();
+ }
+ if(tok===RD.tok){RD.st="idle";RD.i=0;rdPaint()}
+}
+function rdStart(text,lang){
+ rdHalt();RD.tok++;
+ RD.s=String(text).split(/(?<=[.!?…])\s+|\n+/).map(x=>x.trim()).filter(x=>/[\p{L}]/u.test(x)).flatMap(x=>{const o=[];while(x.length>300){let k=x.lastIndexOf(" ",300);if(k<50)k=300;o.push(x.slice(0,k));x=x.slice(k).trim()}o.push(x);return o});
+ if(!RD.s.length)return;
+ RD.i=0;RD.lang=lang||"ru-RU";RD.st="play";rdPaint();rdLoop(RD.tok);
+}
+function rdPause(){if(RD.st!=="play")return;RD.st="pause";RD.tok++;rdHalt();rdPaint()}
+function rdResume(){if(RD.st!=="pause")return;RD.st="play";RD.tok++;rdPaint();rdLoop(RD.tok)}
+function rdStop(){if(RD.st==="idle")return;RD.st="idle";RD.tok++;RD.i=0;rdHalt();rdPaint()}
+function rdPaint(){
+ let b=document.getElementById("rdbar");
+ if(RD.st==="idle"){if(b)b.remove();return}
+ if(!b){b=el("div",{id:"rdbar",className:"rdbar",role:"group","aria-label":"O‘qib berish boshqaruvi"});document.body.append(b)}
+ const ic=d=>{const i=el("span",{});i.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" width="22" height="22" fill="currentColor">'+d+"</svg>";return i};
+ b.replaceChildren(
+  el("button",{type:"button","aria-label":RD.st==="play"?"Pauza":"Davom etish",onclick:()=>RD.st==="play"?rdPause():rdResume()},ic(RD.st==="play"?'<path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/>':'<path d="M8 5v14l11-7z"/>')),
+  el("button",{type:"button","aria-label":"To‘xtatish (bekor qilish)",onclick:rdStop},ic('<path d="M6 6h12v12H6z"/>')),
+  el("span",{className:"mut"},Math.min(RD.i+1,RD.s.length)+"/"+RD.s.length));
+}
 function drawTexts(m){
  m.append(el("div",{className:"row"},el("button",{onclick:()=>back("bolimlar")},"← Orqaga")),el("h2",{},"Matnlar"),el("div",{className:"mut"},"Ruscha matnni qo‘shing, 3 marta o‘qing, notanish so‘zni bosib tarjimasini ko‘ring, oxirida savollarga javob yozing."));
  const l=textList();
@@ -1108,9 +1149,9 @@ function showSheet(x,w,ctx){
  function paint(){
   if(tok!==sheetTok||!sheetBox)return;
   const inp=el("input",{type:"text",id:"swtr",placeholder:"Tarjimani yozing",value:st.tr});
-  sheetBox.hidden=false;
+  sheetBox.hidden=false;document.body.classList.add("sheeton");
   sheetBox.replaceChildren(
-   el("div",{className:"row"},el("b",{className:"sw"},w),...(st.lemma&&st.lemma!==w?[el("span",{className:"mut"},"← "+st.lemma)]:[]),el("button",{className:"sm",style:"margin-left:auto","aria-label":"Yopish",onclick:()=>{sheetTok++;sheetBox.hidden=true;document.querySelectorAll(".w.sel").forEach(n=>n.classList.remove("sel"))}},"✕")),
+   el("div",{className:"row"},el("b",{className:"sw"},w),...(st.lemma&&st.lemma!==w?[el("span",{className:"mut"},"← "+st.lemma)]:[]),el("button",{className:"sm",style:"margin-left:auto","aria-label":"Yopish",onclick:()=>{sheetTok++;sheetBox.hidden=true;document.body.classList.remove("sheeton");document.querySelectorAll(".w.sel").forEach(n=>n.classList.remove("sel"))}},"✕")),
    ...(st.pos?[el("div",{className:"mut"},st.pos)]:[]),
    ...(st.busy?[el("div",{className:"mut",role:"status"},"Tarjima qidirilmoqda…")]:[]),
    ...(st.tr&&!st.edit?[el("div",{className:"str"},st.tr),...(st.note?[el("div",{className:"mut"},st.note)]:[]),...(st.src?[el("div",{className:"mut"},"Manba: "+st.src)]:[])]:[]),
@@ -1119,7 +1160,7 @@ function showSheet(x,w,ctx){
    ...(st.err?[el("div",{className:"msg no",role:"status"},st.err)]:[]),
    ...(!hasKey&&!st.tr?[el("div",{className:"mut"},"Avtomatik tarjima uchun Profilda AI kalit kiriting.")]:[]),
    ...(st.sent?[el("div",{className:"msg ok",role:"status"},st.sent)]:[]),
-   el("div",{className:"row wrap"},el("button",{className:"sm",onclick:()=>speakText(w,"ru-RU")},"▶ So‘z"),el("button",{className:"sm",onclick:()=>speakText(ctx,"ru-RU")},"▶ Gap"),
+   el("div",{className:"row wrap"},el("button",{className:"sm",onclick:()=>{rdStop();speakText(w,"ru-RU")}},"▶ So‘z"),el("button",{className:"sm",onclick:()=>{rdStop();speakText(ctx,"ru-RU")}},"▶ Gap"),
     ...(hasKey?[el("button",{className:"sm",disabled:st.sbusy,onclick:sent},st.sbusy?"Tarjima qilinmoqda…":"Gapni tarjima qilish")]:[]),
     ...(st.tr?[el("button",{className:"sm",onclick:addCard},"Kartochkaga qo‘shish"),...(!st.edit?[el("button",{className:"sm",onclick:()=>{st.edit=true;paint()}},"✎ O‘zgartirish")]:[])]:[])));
   if(st.edit)setTimeout(()=>{const i=document.getElementById("swtr");if(i&&!st.tr)i.focus()},0);
@@ -1153,13 +1194,13 @@ function qBlock(x){
 function drawText(m,id){
  const x=S.tx[id];
  if(_txid!==id){_txid=id;txEdit=false;txShowTr=false}
- _ci=null;sheetTok++;
+ _ci=null;sheetTok++;document.body.classList.remove("sheeton");
  if(!x||x.x){m.append(el("div",{className:"row"},el("button",{onclick:()=>back("bolimlar","matnlar")},"← Orqaga")),el("div",{className:"mut"},"Matn topilmadi."));return}
  m.append(el("div",{className:"row"},el("button",{onclick:()=>back("bolimlar","matnlar")},"← Orqaga"),el("button",{style:"margin-left:auto",onclick:()=>{txEdit=!txEdit;render()}},txEdit?"Bekor qilish":"✎ Tahrirlash")));
  if(txEdit){let a=false;m.append(el("h2",{},"Matnni tahrirlash"),textForm(x),el("button",{onclick:e=>{if(!a){a=true;e.target.textContent="O‘chirilsinmi? Qayta bosing";return}S.tx[id]={...x,x:true,u:Date.now()};txEdit=false;save();back("bolimlar","matnlar")}},"Matnni o‘chirish"));return}
  const rd=x.reads||0;
  m.append(el("h2",{},x.title),el("div",{className:"row"},el("div",{className:"reads","aria-label":"O‘qilgan: "+Math.min(3,rd)+" / 3"},...[0,1,2].map(i=>el("i",{className:i<rd?"on":""}))),el("span",{className:"mut"},"O‘qish: "+Math.min(3,rd)+" / 3 · notanish so‘zni bosing")));
- m.append(el("div",{className:"row wrap"},el("button",{className:"sm",onclick:()=>speakText(x.par.join(". ").slice(0,3500),"ru-RU")},"▶ Hammasini eshitish"),...(x.tr.length?[el("button",{className:"sm",onclick:()=>{txShowTr=!txShowTr;render()}},txShowTr?"Tarjimani yashirish":"Tarjimani ko‘rsatish")]:[])));
+ m.append(el("div",{className:"row wrap"},el("button",{className:"sm",onclick:()=>rdStart(x.par.join("\n"),"ru-RU")},"▶ Hammasini eshitish"),...(x.tr.length?[el("button",{className:"sm",onclick:()=>{txShowTr=!txShowTr;render()}},txShowTr?"Tarjimani yashirish":"Tarjimani ko‘rsatish")]:[])));
  const tx=el("div",{className:"tx stack"});
  tx.append(...x.par.map(p=>{const e=el("p",{className:"tp"});e.append(wordify(p,x));return e}));
  if(txShowTr&&x.tr.length)tx.append(el("div",{className:"panel"},el("div",{className:"sec"},"Tarjima"),el("div",{style:"white-space:pre-line"},x.tr.join("\n"))));
