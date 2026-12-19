@@ -346,7 +346,8 @@ function rate0(w,r){
 }
 const dueNew=(items,cap)=>{const due=items.filter(isDue);const f=items.filter(w=>!pr(w.id));return [...shuffle(due),...f.slice(0,cap)]};
 const newToday=()=>Object.values(S.prog).filter(p=>p.f===day()).length;
-const todayQueue=()=>{const all=allItems(),cap=Math.max(0,newCap()-newToday());const due=all.filter(isDue);const fresh=all.filter(w=>!pr(w.id)).sort((a,b)=>(b.d.startsWith("mine-")?1:0)-(a.d.startsWith("mine-")?1:0)).slice(0,cap);return [...shuffle(due),...fresh]};
+const isG=w=>!!w.g;
+const todayQueue=kind=>{let all=allItems();if(kind==="w")all=all.filter(w=>!isG(w));else if(kind==="g")all=all.filter(isG);const ids=new Set(all.map(w=>w.id)),nt=Object.entries(S.prog).filter(([id,p])=>p.f===day()&&(!kind||ids.has(id))).length,cap=Math.max(0,newCap()-nt);const due=all.filter(isDue);const fresh=all.filter(w=>!pr(w.id)).sort((a,b)=>(b.d.startsWith("mine-")?1:0)-(a.d.startsWith("mine-")?1:0)).slice(0,cap);return [...shuffle(due),...fresh]};
 function rate(w,r){const x=rate0(w,r);checkAch();return x}
 function record(w,good,adv){record0(w,good,adv);checkAch()}
 function record0(w,good,adv){
@@ -417,11 +418,15 @@ function drawWait(m){
  upd();
 }
 function drawHome(m){
- const c=C[S.course],q=todayQueue(),n=S.days[day()]||0,goal=S.goal||10,tl=tipsOf(),tip=tl.length?tl[new Date().getDate()%tl.length]:null;
+ const c=C[S.course],q=todayQueue(),qw=todayQueue("w"),qg=todayQueue("g"),n=S.days[day()]||0,goal=S.goal||10,tl=tipsOf(),tip=tl.length?tl[new Date().getDate()%tl.length]:null;
  m.append(el("div",{className:"hero"},el("div",{className:"nat "+(isJp(c.nat)?"jp":"")},c.nat),el("div",{},q.length?"Bugun "+q.length+" ta so‘z navbatda":"Bugungi navbat bo‘sh, yangi bo‘limni oching"),el("div",{className:"wm "+(isJp(c.wm)?"jp":""),"aria-hidden":"true"},c.wm)));
  const stat=(a,l)=>el("div",{},el("b",{},String(a)),el("span",{className:"mut"},l));
  m.append(el("div",{className:"stats"},stat(q.length,"takrorlash"),stat(streak(),"kun ketma-ket"),stat(S.xp||0,"ball")));
- m.append(el("button",{className:"pri",disabled:!q.length,onclick:()=>start("card",q,{ans:null,auto:1})},"Takrorlashni boshlash"));
+ {const hasG=gramDecks().some(d=>d.items.length),tl=textList(),tcur=tl.find(x=>(x.reads||0)>0&&(x.reads||0)<3)||tl.find(x=>!(x.reads||0)&&!(x.done||0))||tl[0];
+ const blk=(t,sub,btns)=>el("div",{className:"panel"},el("b",{},t),el("div",{className:"mut"},sub),...btns);
+ m.append(blk("So‘zlar va gaplar",qw.length?qw.length+" ta karta navbatda":"Hozircha navbat bo‘sh",[el("button",{className:"pri",disabled:!qw.length,onclick:()=>start("card",qw,{ans:null,auto:1})},"Takrorlashni boshlash")]));
+ if(hasG)m.append(blk("Grammatika testlari",qg.length?qg.length+" ta savol navbatda":"Hozircha navbat bo‘sh",[el("button",{className:"pri",disabled:!qg.length,onclick:()=>start("card",qg,{ans:null,auto:1})},"Testni boshlash")]));
+ if(S.course==="ru")m.append(blk("Matnlar",tl.length?tl.length+" ta matn · "+tl.filter(x=>(x.done||0)>0).length+" tasi 3 marta o‘qilgan":"Hali matn qo‘shilmagan",[...(tcur?[el("button",{className:"pri",onclick:()=>go("bolimlar","matn:"+tcur.id)},((tcur.reads||0)>0&&(tcur.reads||0)<3?"Davom etish: ":"O‘qish: ")+tcur.title)]:[]),el("button",{onclick:()=>go("bolimlar","matnlar")},tl.length?"Barcha matnlar":"Matn qo‘shish")]))}
  const its=allItems();if(its.length){const cnt=Array(8).fill(0);its.forEach(w=>{const p=pr(w.id);cnt[p?1+lv0(p):0]++});const nm=["Yangi","1 daq","3 daq","1 kun","5 kun","15 kun","30 kun","60 kun"];m.append(el("div",{className:"panel"},el("div",{className:"sec"},"Eslash bosqichlari"),el("div",{className:"stages"},...cnt.map((n,i)=>el("div",{className:"stage"},el("b",{},String(n)),el("span",{},nm[i]))))))}
  if(SOLO&&(Object.values(S.words).some(w=>!w.x)||Object.values(S.gq).some(g=>!g.x))&&(!S.lb||Date.now()-S.lb>7*864e5))m.append(el("div",{className:"panel"},el("h3",{},"Zaxira nusxa oling"),el("div",{className:"mut"},"Ilova o‘chib qolsa yoki telefon almashsa, kartochkalaringiz yo‘qolmasligi uchun."),el("button",{onclick:()=>go("zaxira")},"Zaxira olish")));
  m.append(el("div",{className:"panel"},el("div",{className:"row"},el("b",{className:"grow"},"Bugungi maqsad"),el("span",{className:"mut"},Math.min(n,goal)+" / "+goal+" javob")),el("div",{className:"bar"},el("i",{style:"width:"+Math.min(100,n/goal*100)+"%"}))));
