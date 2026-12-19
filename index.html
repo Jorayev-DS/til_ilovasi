@@ -223,6 +223,7 @@ input[type=range]::-moz-range-progress{height:8px;border-radius:99px;background:
 input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#fff;border:4px solid var(--acc)}
 input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 4px color-mix(in srgb,var(--acc) 30%,transparent)}
 .seg>.grow{flex:1 1 0;text-align:center}
+.seg[aria-label="Daraja"]{flex-wrap:wrap}.seg[aria-label="Daraja"] button{padding:7px 4px}
 .sv{font-size:1.15rem;color:var(--acc)}
 .srange{display:flex;justify-content:space-between;font-size:.8rem;color:var(--mut);margin-top:-6px}
 .snum{width:92px;text-align:center;padding:7px 8px}
@@ -612,10 +613,60 @@ function cardList(onCount){
  const inp=el("input",{id:"csearch",type:"search",placeholder:"Qidirish",oninput:e=>{q=e.target.value;lim=30;draw()}});
  draw();return el("div",{className:"stack"},inp,box);
 }
+
+/* ---- AI yordamchi: mavzu bo‘yicha material yaratish ---- */
+function aiMakePrompt(mode,topic,n,lvl,kind){
+ const ja=S.course==="ja",L=ja?"Japanese":"Russian";
+ const head="You create study material for an Uzbek speaker learning "+L+". Write all Uzbek in Latin script (use o‘ and g‘ with the ‘ character). Level: "+lvl+". Topic: "+topic+'.\nReturn ONLY JSON: {"text": string}. The "text" value must follow the template below EXACTLY, with newline characters, and nothing else (no markdown, no comments).\n';
+ if(mode==="gram")return head+"Create ONE grammar topic with a short rule and exactly "+n+" test questions.\nTemplate:\n# <topic title in Uzbek>\n> <rule explanation in Uzbek, 2 to 5 short lines, each line starts with > >\n\n<sentence in "+L+" with the gap written as ___ (optionally a hint in brackets)>\n+ <correct answer>\n- <wrong option>\n- <wrong option>\n- <wrong option>\n? <one short Uzbek line explaining why>\n\n(blank line between questions; every question has exactly one + line, three - lines and one ? line; the + and - answers are in "+L+"; all "+n+" questions are different and test the topic).";
+ if(mode==="sent")return head+"Create "+n+" useful, natural example sentences or short phrases about the topic, each with its Uzbek translation.\n"+(ja?"Template, one item per line: <Japanese> = <Uzbek translation> = <romaji, plain ASCII, no macrons>":"Template: lines alternate. Odd line: the Russian sentence, with an apostrophe right after the stressed vowel in every word of 2 or more syllables (example: Я люблю чита'ть). Even line: its Uzbek translation. No blank lines, no numbering.");
+ const hi=/^(B2|C1|C2|N2|N1)$/.test(lvl),mid=/^(B1|N3)$/.test(lvl);
+ return head+"Text style: "+(kind==="story"?"an interesting, engaging story or true event with a clear beginning, development and ending, vivid but natural.":"an informative text built on real, accurate facts (explanatory or encyclopedic style); do not invent statistics or dates you are unsure about.")+" Vocabulary and grammar must match the "+lvl+" level exactly, no harder.\nCreate ONE reading text of "+(hi?"12 to 20":mid?"9 to 14":"6 to 10")+" sentences, in "+(hi?"3 or 4":"1 or 2")+" paragraphs, then its Uzbek translation, a glossary and exactly "+n+" comprehension questions with short model answers.\nTemplate:\n# <title in "+L+">\n<paragraph 1>\n\n<paragraph 2 (optional)>\n\n> <Uzbek translation, one line per paragraph>\n@ <hard word> = <Uzbek translation>   (5 to 8 glossary lines)\n? <question in "+L+">\n! <short model answer in "+L+">\n(repeat ? and ! for each question)."+(ja?"":" Put an apostrophe right after the stressed vowel in words of 2 or more syllables in the paragraphs.");
+}
+function drawAiMake(m){
+ m.append(el("div",{className:"row"},el("button",{onclick:()=>back("kartochka")},"← Orqaga")),el("h2",{},"AI bilan yaratish"),el("div",{className:"mut"},"Mavzuni yozing, AI tayyor shablon yaratadi. Siz uni ko‘rib, tahrirlab, keyin qo‘shasiz. Internet va Profildagi AI kaliti kerak."));
+ const ja=S.course==="ja",lv=ja?["N5","N4","N3","N2","N1"]:["A1","A2","B1","B2","C1","C2"];
+ let mode="gram",lvl=null,kind="info";
+ const topic=el("input",{id:"aitopic",type:"text",placeholder:ja?"masalan: Zarracha に va で":"masalan: Tushum kelishigi",maxLength:120,autocomplete:"off"});
+ const nv=el("div",{});const res=el("div",{className:"stack"});const st=el("div",{className:"mut",role:"status"});
+ let nGram=10,nSent=20,nQ=4;
+ const modes=[["gram","Grammatika va test"],["sent","Gaplar"],["text","Matn"]];
+ const segM=el("div",{className:"seg",role:"group","aria-label":"Turi"}),segL=el("div",{className:"seg",role:"group","aria-label":"Daraja"}),segK=el("div",{className:"seg",role:"group","aria-label":"Matn uslubi"}),kw=el("div",{className:"stack"});
+ const paintN=()=>{const o=mode==="gram"?{label:"Savollar soni",min:3,max:20,get:()=>nGram,set:v=>{nGram=v}}:mode==="sent"?{label:"Gaplar soni",min:5,max:40,get:()=>nSent,set:v=>{nSent=v}}:{label:"Savollar soni",min:1,max:8,get:()=>nQ,set:v=>{nQ=v}};nv.replaceChildren(slider({...o,unit:"ta"}))};
+ const paint=()=>{
+  segM.replaceChildren(...modes.map(([k,t])=>el("button",{type:"button",className:"grow","aria-pressed":mode===k,onclick:()=>{mode=k;paint();res.replaceChildren();st.textContent=""}},t)));
+  segL.replaceChildren(...lv.map(k=>el("button",{type:"button",className:"grow","aria-pressed":lvl===k,onclick:()=>{lvl=k;paint()}},k)));
+  segK.replaceChildren(...[["info","Ma’lumotli"],["story","Qiziqarli voqea"]].map(([k,t])=>el("button",{type:"button",className:"grow","aria-pressed":kind===k,onclick:()=>{kind=k;paint()}},t)));
+  kw.replaceChildren(...(mode==="text"?[el("div",{className:"sec"},"Matn uslubi"),segK]:[]));
+  paintN();
+ };
+ paint();
+ const go1=el("button",{className:"pri",onclick:async()=>{
+  const t=topic.value.trim();if(!t){st.textContent="Avval mavzuni yozing.";return}
+  if(!lvl){st.textContent="Darajani tanlang.";return}
+  if(!aiCfg().key){st.textContent="AI kalit kiritilmagan. Profil → Sun’iy intellekt bo‘limida kiriting.";return}
+  go1.disabled=true;res.replaceChildren();st.textContent="AI yozmoqda, bu yarim daqiqagacha vaqt olishi mumkin…";
+  const n=mode==="gram"?nGram:mode==="sent"?nSent:nQ;aiTimeout=90000;
+  try{
+   const rr=await aiAsk(aiMakePrompt(mode,t,n,lvl,kind));let txt=String(rr.text||"").replace(/\r/g,"").trim();
+   if(!txt)throw new Error("Javob bo‘sh");
+   if(mode==="gram"&&!/^#/.test(txt))txt="# "+t+"\n"+txt;
+   if(mode==="text"&&!/^#/m.test(txt))txt="# "+t+"\n"+txt;
+   st.textContent="Tayyor. Pastda ko‘rib chiqing, kerak bo‘lsa o‘zgartiring, so‘ng «Tekshirish» va «Hammasini qo‘shish» ni bosing. AI xato qilishi mumkin, tarjima va javoblarni tekshirib oling.";
+   const form=mode==="gram"?gramForm(null):mode==="sent"?sentForm():textForm(null);
+   const ta=form.querySelector("textarea");if(ta){ta.value=txt}
+   res.replaceChildren(form);
+   const ch=[...form.querySelectorAll("button")].find(b=>b.textContent==="Tekshirish");if(ch)ch.click();
+  }catch(e){st.textContent=aiErr(e)}
+  finally{aiTimeout=30000;go1.disabled=false}
+ }},"Yaratish");
+ m.append(el("div",{className:"panel"},el("label",{className:"fl"},"Mavzu",topic),el("div",{className:"sec"},"Nima yaratilsin"),segM,el("div",{className:"sec"},"Daraja"),segL,kw),nv,go1,st,res);
+}
 function drawCards(m){
  if(view.deck){const dk=gramDecks().find(d=>d.id===view.deck);if(dk)return drawGram(m,dk,true)}
  const sub=view.deck,ru=S.course==="ru";
  const top=t=>m.append(el("div",{className:"row"},el("button",{onclick:()=>back("kartochka")},"← Orqaga")),el("h2",{},t));
+ if(sub==="ai-make"){drawAiMake(m);return}
  if(sub==="add-card"){top("Kartochka qo‘shish");m.append(sentForm());return}
  if(sub==="add-gram"){top("Grammatika mavzusi va test qo‘shish");m.append(gramForm(null));return}
  if(sub==="add-text"){top("Matn qo‘shish");m.append(textForm(null));return}
@@ -624,6 +675,7 @@ function drawCards(m){
  const act=(g,t,sub2,fn)=>el("button",{className:"rowbtn",onclick:fn},el("span",{className:"g"},g),el("div",{},el("b",{},t),el("small",{},sub2)),el("span",{className:"mut"},"›"));
  m.append(el("h2",{},"Kartochkalar va testlar"),el("div",{className:"mut"},"Qo‘shish, tahrirlash va o‘chirish shu yerda. Mashq qilish: Bugun yoki Bo‘limlar."));
  m.append(el("div",{className:"sec"},"Qo‘shish"),
+  act("✦","AI bilan yaratish","Mavzu yozing: test, gaplar yoki matn tayyorlaydi",()=>go("kartochka","ai-make")),
   act("＋","Kartochka qo‘shish","So‘z va gaplar, shablon bilan ko‘plab",()=>go("kartochka","add-card")),
   act("＋","Grammatika mavzusi qo‘shish","Qoida va test savollari",()=>go("kartochka","add-gram")),
   act("＋","Matn qo‘shish","Matn, tarjima, lug‘at va savollar",()=>go("kartochka","add-text")));
@@ -998,7 +1050,7 @@ function aiErr(e){
  if(e instanceof TypeError||/fetch|network|Failed/i.test(m))return "Internetga ulanib bo‘lmadi.";
  return "AI javobi tushunarsiz: "+m.slice(0,120);
 }
-const AIFB="gemini-2.5-flash-lite";
+const AIFB="gemini-2.5-flash-lite";let aiTimeout=30000;
 async function aiAsk(prompt){
  const c=aiCfg();if(!c.key)throw new Error("NOKEY");
  const m0=c.model||AIM,tryM=[m0,m0,m0];if(m0!==AIFB)tryM.push(AIFB);
@@ -1011,7 +1063,7 @@ async function aiAsk(prompt){
 }
 async function aiAsk1(prompt,c,model){
  const url="https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent";
- const call=async json=>{const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),30000);
+ const call=async json=>{const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),aiTimeout);
   try{const res=await fetch(url,{method:"POST",signal:ctl.signal,headers:{"Content-Type":"application/json","x-goog-api-key":c.key},body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{temperature:0.1,...(json?{responseMimeType:"application/json"}:{})}})});
    return {res,txt:await res.text()}}finally{clearTimeout(tm)}};
  let o=await call(true);
