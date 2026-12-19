@@ -615,11 +615,13 @@ function cardList(onCount){
 }
 
 /* ---- AI yordamchi: mavzu bo‘yicha material yaratish ---- */
-function aiScriptBad(mode,txt){
+const TXSIZE={A1:[3,10,14],A2:[3,14,20],B1:[5,20,28],B2:[5,28,36],C1:[6,36,44],C2:[6,44,50],N5:[3,10,14],N4:[3,14,20],N3:[5,22,30],N2:[5,32,42],N1:[6,44,50]};
+function aiScriptBad(mode,txt,lvl,lenient){
  const ja=S.course==="ja",cnt=(re)=>(txt.match(re)||[]).length,letters=cnt(/\p{L}/gu)||1;
  const target=ja?cnt(/[\u3040-\u30ff\u3400-\u9fff]/g):cnt(/[А-Яа-яЁё]/g);
  if(!target)return "no "+(ja?"Japanese":"Cyrillic")+" letters found";
  if(mode==="text"){const r=parseTexts(txt);if(!r.ok.length)return "the reading text was not found or has no "+(ja?"Japanese":"Cyrillic")+" body (the title line must start with # and the body must follow)";}
+ if(mode==="text"&&TXSIZE[lvl]&&!lenient){const x=parseTexts(txt).ok[0],z=TXSIZE[lvl];if(x){const ns=x.par.join(" ").split(ja?/(?<=[。！？!?])/:/(?<=[.!?…])\s+/).filter(q=>q.trim()).length;if(x.par.length<z[0])return "the text has only "+x.par.length+" paragraphs but needs at least "+z[0]+" paragraphs";if(ns<Math.round(z[1]*0.85))return "the text has only "+ns+" sentences but needs "+z[1]+" to "+z[2]+" sentences"}}
  if(!ja&&mode==="text"){const r=parseTexts(txt);const b=r.ok[0]?r.ok[0].par.join(" "):"";const c=(b.match(/[А-Яа-яЁё]/g)||[]).length,l=(b.match(/\p{L}/gu)||[]).length||1;if(c/l<0.8)return "the paragraphs are written in Latin letters instead of Cyrillic"}
  if(mode!=="text"&&target/letters<0.15)return "most of the text is in Latin letters instead of "+(ja?"Japanese script":"Cyrillic")+"";
  return "";
@@ -629,8 +631,8 @@ function aiMakePrompt(mode,topic,n,lvl,kind){
  const head="You create study material for an Uzbek speaker learning "+L+". "+(ja?"Write every Japanese word in real Japanese script (hiragana, katakana, kanji). NEVER write Japanese in romaji, except where the template asks for a romaji field.":"Write every Russian word in the Cyrillic alphabet. NEVER transliterate Russian into Latin letters.")+" Write all Uzbek in Latin script (use o‘ and g‘ with the ‘ character). Level: "+lvl+". Topic: "+topic+'.\nReturn ONLY JSON: {"text": string}. The "text" value must follow the template below EXACTLY, with newline characters, and nothing else (no markdown, no comments).\n';
  if(mode==="gram")return head+"Create ONE grammar topic with a short rule and exactly "+n+" test questions.\nTemplate:\n# <topic title in Uzbek>\n> <rule explanation in Uzbek, 2 to 5 short lines, each line starts with > >\n\n<sentence in "+L+" with the gap written as ___ (optionally a hint in brackets)>\n+ <correct answer>\n- <wrong option>\n- <wrong option>\n- <wrong option>\n? <one short Uzbek line explaining why>\n\n(blank line between questions; every question has exactly one + line, three - lines and one ? line; the + and - answers are in "+L+"; all "+n+" questions are different and test the topic).";
  if(mode==="sent")return head+"Create "+n+" useful, natural example sentences or short phrases about the topic, each with its Uzbek translation.\n"+(ja?"Template, one item per line: <Japanese> = <Uzbek translation> = <romaji, plain ASCII, no macrons>":"Template: lines alternate. Odd line: the Russian sentence, with an apostrophe right after the stressed vowel in every word of 2 or more syllables (example: Я люблю чита'ть). Even line: its Uzbek translation. No blank lines, no numbering.");
- const hi=/^(B2|C1|C2|N2|N1)$/.test(lvl),mid=/^(B1|N3)$/.test(lvl);
- return head+"Text style: "+(kind==="story"?"an interesting, engaging story or true event with a clear beginning, development and ending, vivid but natural.":"an informative text built on real, accurate facts (explanatory or encyclopedic style); do not invent statistics or dates you are unsure about.")+" Vocabulary and grammar must match the "+lvl+" level exactly, no harder.\nCreate ONE reading text of "+(hi?"12 to 20":mid?"9 to 14":"6 to 10")+" sentences, in "+(hi?"3 or 4":"1 or 2")+" paragraphs, then its Uzbek translation, a glossary and exactly "+n+" comprehension questions with short model answers.\nTemplate:\n# <title in "+L+">\n<paragraph 1>\n\n<paragraph 2 (optional)>\n\n> <Uzbek translation, one line per paragraph>\n@ <hard word> = <Uzbek translation>   (5 to 8 glossary lines)\n? <question in "+L+">\n! <short model answer in "+L+">\n(repeat ? and ! for each question)."+(ja?"":" Put an apostrophe right after the stressed vowel in words of 2 or more syllables in the paragraphs.");
+ const z=TXSIZE[lvl]||[3,10,14];
+ return head+"Text style: "+(kind==="story"?"an interesting, engaging story or true event with a clear beginning, development and ending, vivid but natural.":"an informative text built on real, accurate facts (explanatory or encyclopedic style); do not invent statistics or dates you are unsure about.")+" Vocabulary and grammar must match the "+lvl+" level exactly, no harder.\nLENGTH IS IMPORTANT: create ONE reading text with at least "+z[0]+" paragraphs (separated by a blank line) and a total of "+z[1]+" to "+z[2]+" sentences, so each paragraph has several sentences. Do not write a short text. Then its Uzbek translation (one > line per paragraph), a glossary and exactly "+n+" comprehension questions with short model answers.\nTemplate:\n# <title in "+L+">\n<paragraph 1>\n\n<paragraph 2>\n\n<paragraph 3>\n\n(... as many paragraphs as required)\n\n> <Uzbek translation of paragraph 1>\n> <Uzbek translation of paragraph 2>\n(... one > line per paragraph)\n@ <hard word> = <Uzbek translation>   (5 to 8 glossary lines)\n? <question in "+L+">\n! <short model answer in "+L+">\n(repeat ? and ! for each question)."+(ja?"":" Put an apostrophe right after the stressed vowel in words of 2 or more syllables in the paragraphs.");
 }
 function drawAiMake(m){
  m.append(el("div",{className:"row"},el("button",{onclick:()=>back("kartochka")},"← Orqaga")),el("h2",{},"AI bilan yaratish"),el("div",{className:"mut"},"Mavzuni yozing, AI tayyor shablon yaratadi. Siz uni ko‘rib, tahrirlab, keyin qo‘shasiz. Internet va Profildagi AI kaliti kerak."));
@@ -654,8 +656,8 @@ function drawAiMake(m){
   const t=topic.value.trim();if(!t){st.textContent="Avval mavzuni yozing.";return}
   if(!lvl){st.textContent="Darajani tanlang.";return}
   if(!aiCfg().key){st.textContent="AI kalit kiritilmagan. Profil → Sun’iy intellekt bo‘limida kiriting.";return}
-  go1.disabled=true;res.replaceChildren();st.textContent="AI yozmoqda, bu yarim daqiqagacha vaqt olishi mumkin…";
-  const n=mode==="gram"?nGram:mode==="sent"?nSent:nQ,L2=ja?"Japanese":"Russian";aiTimeout=90000;
+  go1.disabled=true;res.replaceChildren();st.textContent="AI yozmoqda, bu bir-ikki daqiqagacha vaqt olishi mumkin…";
+  const n=mode==="gram"?nGram:mode==="sent"?nSent:nQ,L2=ja?"Japanese":"Russian";aiTimeout=150000;
   try{
    let txt="",extra="";
    for(let a=0;a<3;a++){
@@ -663,7 +665,7 @@ function drawAiMake(m){
     txt=String(rr.text||"").replace(/\r/g,"").replace(/```[a-z]*/g,"").replace(/\*\*/g,"").trim();
     if(mode==="gram"&&!/^#/.test(txt))txt="# "+t+"\n"+txt;
     if(mode==="text"&&!/^#/m.test(txt))txt="# "+t+"\n"+txt;
-    const bad=aiScriptBad(mode,txt);if(!bad)break;
+    const bad=aiScriptBad(mode,txt,lvl,a===2);if(!bad)break;
     if(a===2)throw new Error("AI "+(ja?"yaponcha":"ruscha")+" matnni to‘g‘ri yozmadi ("+bad+"). Qayta «Yaratish» ni bosing.");
     st.textContent="AI javobi noto‘g‘ri chiqdi, qayta urinmoqda…";
     extra="\n\nIMPORTANT: your previous answer was rejected because "+bad+". Write the "+L2+" text ONLY in "+(ja?"Japanese script (kana and kanji)":"the Cyrillic alphabet")+", never in Latin letters or romaji, and follow the template exactly.";
