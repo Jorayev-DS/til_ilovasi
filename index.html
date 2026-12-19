@@ -579,13 +579,23 @@ function cardList(onCount){
 }
 function drawCards(m){
  if(view.deck){const dk=gramDecks().find(d=>d.id===view.deck);if(dk)return drawGram(m,dk,true)}
- const cnt=el("div",{className:"mut"});
- m.append(el("h2",{},"Kartochkalar va testlar"),el("div",{className:"mut"},"Qo‘shish va o‘chirish faqat shu yerda. Mashq qilish uchun Bo‘limlar tabiga o‘ting."));
- m.append(el("div",{className:"sec"},"1. Kartochkalar (so‘z va gaplar)"),sentForm());
- const list=cardList(n=>{cnt.textContent="Jami: "+n+" ta kartochka"});
- m.append(el("details",{},el("summary",{},"Mening kartochkalarim ro‘yxati va o‘chirish"),el("div",{className:"stack"},cnt,list)));
- m.append(el("div",{className:"sec"},"2. Grammatika mavzulari va testlar"),gramForm(null));
- const gd=gramDecks();m.append(...(gd.length?gd.map(d=>deckRow(d,"kartochka")):[el("div",{className:"mut"},"Hozircha mavzu yo‘q. Yuqoridagi shablon bilan qo‘shing.")]));
+ const sub=view.deck,ru=S.course==="ru";
+ const top=t=>m.append(el("div",{className:"row"},el("button",{onclick:()=>back("kartochka")},"← Orqaga")),el("h2",{},t));
+ if(sub==="add-card"){top("Kartochka qo‘shish");m.append(sentForm());return}
+ if(sub==="add-gram"){top("Grammatika mavzusi va test qo‘shish");m.append(gramForm(null));return}
+ if(sub==="add-text"&&ru){top("Matn qo‘shish");m.append(textForm(null));return}
+ if(sub==="list"){top("Mening kartochkalarim");const cnt=el("div",{className:"mut"});const list=cardList(n=>{cnt.textContent="Jami: "+n+" ta kartochka"});m.append(cnt,list);return}
+ const nc=Object.values(S.words).filter(w=>!w.x&&(w.c||"ru")===S.course).length,gd=gramDecks(),nt=ru?textList().length:0;
+ const act=(g,t,sub2,fn)=>el("button",{className:"rowbtn",onclick:fn},el("span",{className:"g"},g),el("div",{},el("b",{},t),el("small",{},sub2)),el("span",{className:"mut"},"›"));
+ m.append(el("h2",{},"Kartochkalar va testlar"),el("div",{className:"mut"},"Qo‘shish, tahrirlash va o‘chirish shu yerda. Mashq qilish: Bugun yoki Bo‘limlar."));
+ m.append(el("div",{className:"sec"},"Qo‘shish"),
+  act("＋","Kartochka qo‘shish","So‘z va gaplar, shablon bilan ko‘plab",()=>go("kartochka","add-card")),
+  act("＋","Grammatika mavzusi qo‘shish","Qoida va test savollari",()=>go("kartochka","add-gram")),
+  ...(ru?[act("＋","Matn qo‘shish","Matn, tarjima, lug‘at va savollar",()=>go("kartochka","add-text"))]:[]));
+ m.append(el("div",{className:"sec"},"Mening materiallarim"),
+  act("▤","Kartochkalar ro‘yxati",nc+" ta · tahrirlash va o‘chirish",()=>go("kartochka","list")),
+  ...(ru?[act("Т","Matnlar",nt+" ta",()=>go("bolimlar","matnlar"))]:[]));
+ m.append(el("div",{className:"sec"},"Grammatika mavzulari"),...(gd.length?gd.map(d=>deckRow(d,"kartochka")):[el("div",{className:"mut"},"Hozircha mavzu yo‘q.")]));
  m.append(el("label",{className:"panel",style:"flex-direction:row;gap:10px;align-items:flex-start"},el("input",{type:"checkbox",id:"builtin",checked:useB(),style:"margin-top:3px",onchange:e=>{S.bi={...S.bi,[S.course]:e.target.checked};view.deck=null;save();render()}}),el("span",{},"Ilovaning tayyor materiallarini ko‘rsatish ("+(S.course==="ja"?"hiragana, katakana, kanji, so‘zlar, zarrachalar mashqi, maslahatlar":"alifbo, otlar, fe’llar, kelishik mashqlari, maslahatlar")+"). Hozir "+(useB()?"yoqilgan":"o‘chiq")+".")));
 }
 function drawGram(m,dk,manage){
@@ -909,6 +919,7 @@ function aiErr(e){
  if(e&&e.name==="AbortError")return "Javob kelmadi (vaqt tugadi). Qayta urinib ko‘ring.";
  if(e&&e.http){
   if(e.http===429)return "Bepul limit vaqtincha tugadi. Birozdan keyin qayta urinib ko‘ring.";
+  if(e.http===503||e.http===500||e.http===502||e.http===504)return "AI hozir band (Google serverida yuk katta). Bir-ikki daqiqadan keyin qayta bosing.";
   if(e.http===404)return "Model topilmadi. Profilda model nomini o‘zgartiring (masalan gemini-3.5-flash-lite).";
   if(e.http===403||(e.http===400&&/API key/i.test(e.body||"")))return "Kalit noto‘g‘ri yoki ruxsat yo‘q. Profilda kalitni tekshiring.";
   return "AI xatosi ("+e.http+"): "+String(e.body||"").replace(/\s+/g," ").slice(0,160);
@@ -916,9 +927,19 @@ function aiErr(e){
  if(e instanceof TypeError||/fetch|network|Failed/i.test(m))return "Internetga ulanib bo‘lmadi.";
  return "AI javobi tushunarsiz: "+m.slice(0,120);
 }
+const AIFB="gemini-2.5-flash-lite";
 async function aiAsk(prompt){
  const c=aiCfg();if(!c.key)throw new Error("NOKEY");
- const url="https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(c.model||AIM)+":generateContent";
+ const m0=c.model||AIM,tryM=[m0,m0,m0];if(m0!==AIFB)tryM.push(AIFB);
+ let err,first;
+ for(let k=0;k<tryM.length;k++){
+  try{return await aiAsk1(prompt,c,tryM[k])}
+  catch(e){err=e;if(!first)first=e;if(!(e&&e.http&&(e.http===503||e.http===500||e.http===502||e.http===504)))break;if(k<tryM.length-1)await new Promise(r=>setTimeout(r,k<2?1500*(k+1):300))}
+ }
+ throw first||err;
+}
+async function aiAsk1(prompt,c,model){
+ const url="https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent";
  const call=async json=>{const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),30000);
   try{const res=await fetch(url,{method:"POST",signal:ctl.signal,headers:{"Content-Type":"application/json","x-goog-api-key":c.key},body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{temperature:0.1,...(json?{responseMimeType:"application/json"}:{})}})});
    return {res,txt:await res.text()}}finally{clearTimeout(tm)}};
