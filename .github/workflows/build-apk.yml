@@ -69,7 +69,7 @@ jobs:
       - name: Eslatma uchun ruxsatlar va ikonka
         run: |
           mf=android/app/src/main/AndroidManifest.xml
-          for p in POST_NOTIFICATIONS RECEIVE_BOOT_COMPLETED; do
+          for p in POST_NOTIFICATIONS RECEIVE_BOOT_COMPLETED SCHEDULE_EXACT_ALARM; do
             grep -q "android.permission.$p" "$mf" || sed -i "s#</manifest>#    <uses-permission android:name=\"android.permission.$p\" />\n</manifest>#" "$mf"
           done
           grep -q "TTS_SERVICE" "$mf" || sed -i "s#</manifest>#    <queries><intent><action android:name=\"android.intent.action.TTS_SERVICE\" /></intent></queries>\n</manifest>#" "$mf"
