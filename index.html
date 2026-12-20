@@ -224,6 +224,12 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
 input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 4px color-mix(in srgb,var(--acc) 30%,transparent)}
 .seg>.grow{flex:1 1 0;text-align:center}
 .seg[aria-label="Daraja"]{flex-wrap:wrap}.seg[aria-label="Daraja"] button{padding:7px 4px}
+
+.kjwrap{position:relative;width:100%;border:1px solid var(--line);border-radius:18px;background:var(--paper);overflow:hidden;background-image:linear-gradient(to right,transparent calc(50% - .5px),var(--line) calc(50% - .5px),var(--line) calc(50% + .5px),transparent calc(50% + .5px)),linear-gradient(to bottom,transparent calc(50% - .5px),var(--line) calc(50% - .5px),var(--line) calc(50% + .5px),transparent calc(50% + .5px))}
+.kjpad{position:absolute;inset:0;width:100%;touch-action:none;cursor:crosshair}
+.kjghost{position:absolute;inset:0;display:grid;place-items:center;font-size:min(calc(80vw / var(--n,1)),200px);white-space:nowrap;line-height:1;color:var(--acc);pointer-events:none;opacity:0;font-family:"Noto Sans JP","Noto Sans CJK JP","Hiragino Sans","Yu Gothic",sans-serif}
+.kjh{font-size:2.4rem;font-weight:700}
+.kjans{font-size:4rem;line-height:1.2;font-family:"Noto Sans JP","Noto Sans CJK JP","Hiragino Sans","Yu Gothic",sans-serif}
 .chip{display:inline-block;padding:4px 10px;border-radius:99px;background:var(--acc2,rgba(80,100,220,.12));font-size:.85rem}
 .sv{font-size:1.15rem;color:var(--acc)}
 .srange{display:flex;justify-content:space-between;font-size:.8rem;color:var(--mut);margin-top:-6px}
@@ -287,7 +293,7 @@ ja:{name:"Yapon tili",short:"日本語",nat:"日本語",wm:"字",lang:"ja-JP",de
  {h:"Kanji o‘qilishlari",x:"Bitta kanji bir nechta o‘qilishga ega (on va kun). Alohida emas, so‘z ichida yodlang.",go:"ja-kanji"}]}};
 const GAP=[0,1,3,7,16,35],KEY="soz-daftari-v2";const newCap=()=>S.newPer||10;
 const SC=["course","rev","rank","goal","newPer","builtin","bi","theme","tts","rem","goalG","goalX","remAsk","blk"];
-const blank=()=>({words:{},prog:{},days:{},xp:0,course:"ru",rev:false,rank:false,goal:10,newPer:10,builtin:false,bi:{ru:false,ja:false},lb:0,gt:{},gq:{},tx:{},dict:{},theme:"auto",tts:1,rem:{on:false,h:20,m:0},ach:{},dd:{},goalG:10,goalX:1});
+const blank=()=>({words:{},prog:{},days:{},xp:0,course:"ru",rev:false,rank:false,goal:10,newPer:10,builtin:false,bi:{ru:false,ja:false},lb:0,gt:{},gq:{},tx:{},dict:{},theme:"auto",tts:1,rem:{on:false,h:20,m:0},ach:{},dd:{},kj:{},goalG:10,goalX:1});
 const obj=v=>v&&typeof v==="object"&&!Array.isArray(v)?v:{};
 const GK={c:["goal",10,100],g:["goalG",10,100],x:["goalX",1,10]};
 const gl=k=>{const f=GK[k];return S[f[0]]==null?f[1]:Math.max(0,+S[f[0]]||0)};
@@ -295,7 +301,7 @@ const bump=k=>{const d=day();S.dd=obj(S.dd);S.dd[d]={...obj(S.dd[d])};S.dd[d][k]
 const ddn=k=>+(obj(obj(S.dd)[day()])[k]||0);
 function merge(a,b,localWins){
  const r={...blank(),...obj(a)};if(localWins)for(const k of SC)if(b[k]!==undefined)r[k]=b[k];
- for(const k of ["words","prog","gt","gq","tx","dict"]){r[k]={...obj(a[k])};for(const [id,v] of Object.entries(obj(b[k])))if(!r[k][id]||(v.u||0)>=(r[k][id].u||0))r[k][id]=v}
+ for(const k of ["words","prog","gt","gq","tx","dict","kj"]){r[k]={...obj(a[k])};for(const [id,v] of Object.entries(obj(b[k])))if(!r[k][id]||(v.u||0)>=(r[k][id].u||0))r[k][id]=v}
  r.days={...obj(a.days)};for(const [d,n] of Object.entries(obj(b.days)))r.days[d]=Math.max(n,r.days[d]||0);
 r.dd={...obj(a.dd)};for(const [d,v] of Object.entries(obj(b.dd))){const o={...obj(r.dd[d])};for(const k of ["c","g","x"])o[k]=Math.max(+obj(v)[k]||0,o[k]||0);r.dd[d]=o}
  r.ach={...obj(a.ach)};for(const [k,v] of Object.entries(obj(b.ach)))r.ach[k]=Math.min(v,r.ach[k]||v);
@@ -422,6 +428,7 @@ function appBack(){
  else{lastBack=now;toast("Chiqish uchun yana bosing")}
 }
 function render(){
+ try{syncBlock()}catch(e){}
  document.documentElement.dataset.course=S.course;applyTheme();
  $("seg").replaceChildren(...["ru","ja"].map(c=>el("button",{type:"button",className:isJp(C[c].short)?"jp":"","aria-pressed":S.course===c,onclick:()=>{if(S.course===c)return;S.course=c;save();view.deck=null;session=null;render()}},C[c].short)));
  window.TI={"statistika":"<path d=\"M3 3v18h18\"/><path d=\"M7 15l4-5 3 3 5-7\"/>","bugun": "<path d=\"M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-4v-6H8v6H4a1 1 0 0 1-1-1z\"/>", "bolimlar": "<rect x=\"3\" y=\"3\" width=\"7.5\" height=\"7.5\" rx=\"2\"/><rect x=\"13.5\" y=\"3\" width=\"7.5\" height=\"7.5\" rx=\"2\"/><rect x=\"3\" y=\"13.5\" width=\"7.5\" height=\"7.5\" rx=\"2\"/><rect x=\"13.5\" y=\"13.5\" width=\"7.5\" height=\"7.5\" rx=\"2\"/>", "kartochka": "<rect x=\"3\" y=\"7\" width=\"18\" height=\"13\" rx=\"2.5\"/><path d=\"M7 3.5h10\"/><path d=\"M8 13.5h8\"/>", "zaxira": "<path d=\"M12 4v11m0 0l-4-4m4 4l4-4\"/><path d=\"M4 20h16\"/>", "reyting": "<path d=\"M6 20v-9m6 9V4m6 16v-6\"/>"};
@@ -480,11 +487,12 @@ function deckRow(d,tab){
  return el("button",{className:"rowbtn",onclick:()=>go(tab||"bolimlar",d.id)},el("span",{className:"g "+(jp?"jp":"")},d.tiles?String(d.items[0].t).split(" ")[0]:String(n)),el("div",{},el("b",{},d.name),el("small",{},d.desc),el("div",{className:"bar",style:"margin-top:6px"},el("i",{style:"width:"+(n?k/n*100:0)+"%"}))),el("span",{className:"mut"},k+"/"+n));
 }
 function drawSections(m){
+ if(view.deck==="kanji"&&S.course==="ja")return drawKanji(m);
  if(view.deck==="matnlar")return drawTexts(m);
  if(view.deck&&view.deck.startsWith("matn:"))return drawText(m,view.deck.slice(5));
  const all=[...decks(),...drills(),...gramDecks()],dk=all.find(d=>d.id===view.deck);
  if(dk)return drawDeck(m,dk);
- m.append(el("h2",{},"Bo‘limlar"),textsRow(),el("div",{className:"sec"},"Lug‘at va yozuv"),...decks().map(d=>deckRow(d)),...(drills().length?[el("div",{className:"sec"},"Grammatika mashqlari")]:[]),...drills().map(d=>el("button",{className:"rowbtn",onclick:()=>go("bolimlar",d.id)},el("span",{className:"g"},"?"),el("div",{},el("b",{},d.name),el("small",{},d.desc)),el("span",{className:"mut"},d.items.length+" ta"))));
+ m.append(el("h2",{},"Bo‘limlar"),textsRow(),...(S.course==="ja"?[kanjiRow()]:[]),el("div",{className:"sec"},"Lug‘at va yozuv"),...decks().map(d=>deckRow(d)),...(drills().length?[el("div",{className:"sec"},"Grammatika mashqlari")]:[]),...drills().map(d=>el("button",{className:"rowbtn",onclick:()=>go("bolimlar",d.id)},el("span",{className:"g"},"?"),el("div",{},el("b",{},d.name),el("small",{},d.desc)),el("span",{className:"mut"},d.items.length+" ta"))));
  m.append(el("div",{className:"sec"},"Mening grammatikam"),...(gramDecks().length?gramDecks().map(d=>deckRow(d)):[el("div",{className:"mut"},"Mavzu yo‘q.")]),...(useB()?[el("button",{onclick:()=>go("qiyin")},"Qiyin joylar va maslahatlar")]:[]));
 }
 function drawDeck(m,dk){
@@ -1057,7 +1065,8 @@ function pfRem(m){
 /* ---- ilovalarni bloklash (faqat APK) ---- */
 const BL=()=>plug("AppBlocker");
 function goalsMet(){
- const av={c:()=>todayQueue("w").length,g:()=>todayQueue("g").length,x:()=>textList().length};
+ const availAll=k=>{const c0=S.course;let n=0;try{for(const c of ["ru","ja"]){S.course=c;n+=k==="x"?textList().length:todayQueue(k).length}}finally{S.course=c0}return n};
+ const av={c:()=>availAll("w"),g:()=>availAll("g"),x:()=>availAll("x")};
  for(const k of ["c","g","x"]){const need=gl(k);if(need>0&&ddn(k)<need&&av[k]()>0)return false}
  return true;
 }
@@ -1329,6 +1338,77 @@ function rdPaint(){
   el("button",{type:"button","aria-label":RD.st==="play"?"Pauza":"Davom etish",onclick:()=>RD.st==="play"?rdPause():rdResume()},ic(RD.st==="play"?'<path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/>':'<path d="M8 5v14l11-7z"/>')),
   el("button",{type:"button","aria-label":"To‘xtatish (bekor qilish)",onclick:rdStop},ic('<path d="M6 6h12v12H6z"/>')),
   el("span",{className:"mut"},Math.min(RD.i+1,RD.s.length)+"/"+RD.s.length));
+}
+
+/* ---- kanji doskasi (yapon tili) ---- */
+const KR={a:"あ",i:"い",u:"う",e:"え",o:"お"};
+const KT=(()=>{const t={a:"あ",i:"い",u:"う",e:"え",o:"お"},V="aiueo";
+ const rows={k:"かきくけこ",s:"さしすせそ",t:"たちつてと",n:"なにぬねの",h:"はひふへほ",m:"まみむめも",r:"らりるれろ",g:"がぎぐげご",z:"ざじずぜぞ",d:"だぢづでど",b:"ばびぶべぼ",p:"ぱぴぷぺぽ"};
+ for(const c in rows)for(let i=0;i<5;i++)t[c+V[i]]=rows[c][i];
+ Object.assign(t,{ya:"や",yu:"ゆ",yo:"よ",wa:"わ",wo:"を",shi:"し",chi:"ち",tsu:"つ",fu:"ふ",ji:"じ",si:"し",ti:"ち",tu:"つ",hu:"ふ",zi:"じ",di:"ぢ",du:"づ"});
+ const sm={a:"ゃ",u:"ゅ",o:"ょ"},stem={k:"き",g:"ぎ",sh:"し",j:"じ",ch:"ち",ny:"に",h:"ひ",b:"び",p:"ぴ",m:"み",r:"り"};
+ for(const c in stem){for(const v of "auo"){const key=(c==="sh"||c==="j"||c==="ch"||c==="ny"?c:c+"y")+v;t[key]=stem[c]+sm[v]}}
+ for(const c of ["s","z","t","d"]){const base={s:"sh",z:"j",t:"ch",d:"j"}[c];for(const v of "auo")t[c+"y"+v]=t[base+v]}
+ return t})();
+function romajiToHira(rm){
+ let s=String(rm||"").toLowerCase().normalize("NFC").replace(/ā/g,"aa").replace(/ī/g,"ii").replace(/ū/g,"uu").replace(/ē/g,"ee").replace(/ō/g,"ou").replace(/[^a-z']/g,""),o="";
+ for(let i=0;i<s.length;){
+  const c=s[i],n=s[i+1];
+  if(c==="'"){i++;continue}
+  if(n&&c===n&&!"aiueon".includes(c)){o+="っ";i++;continue}
+  let hit=false;
+  for(let L=3;L>=1;L--){const k=s.slice(i,i+L);if(KT[k]&&k.length===L){o+=KT[k];i+=L;hit=true;break}}
+  if(hit)continue;
+  if(c==="n"){o+="ん";i++;if(s[i]==="'")i++;continue}
+  return "";
+ }
+ return o;
+}
+const hasKanji=t=>/[\u3400-\u9fff]/.test(t);
+const kjCards=()=>Object.entries(S.words).filter(([id,w])=>!w.x&&(w.c||"ru")==="ja"&&w.t&&!/\s/.test(w.t.trim())&&w.t.trim().length<=8&&hasKanji(w.t)&&w.r&&romajiToHira(w.r)).map(([id,w])=>({...w,id,hira:romajiToHira(w.r)}));
+function kanjiRow(){
+ const n=kjCards().length;
+ return el("button",{className:"rowbtn",onclick:()=>go("bolimlar","kanji")},el("span",{className:"g"},"字"),el("div",{},el("b",{},"Kanji doskasi"),el("small",{},n?n+" ta so‘z · hiragana aytiladi, kanji yozasiz":"Kanji bor kartochka yo‘q")),el("span",{className:"mut"},"›"));
+}
+let KJ=null;
+function kjStart(){
+ const l=kjCards();
+ const score=w=>{const k=obj(S.kj)[w.id];return k?(k.ok||0)/(k.n||1)+Math.random()*0.3:-1+Math.random()*0.3};
+ KJ={list:l.sort((a,b)=>score(a)-score(b)).slice(0,20),i:0,checked:false,ok:0,n:0,ghost:false};
+}
+function kjPad(){
+ const wrap=el("div",{className:"kjwrap"}),cv=el("canvas",{className:"kjpad","aria-label":"Yozish doskasi"}),ghost=el("div",{className:"kjghost",lang:"ja"});
+ wrap.append(cv,ghost);
+ const strokes=[];let cur=null;
+ const fit=()=>{const r=wrap.getBoundingClientRect(),d=window.devicePixelRatio||1,w=Math.max(200,Math.round(r.width||320)),h=Math.round(w*0.8);cv.width=w*d;cv.height=h*d;cv.style.height=h+"px";wrap.style.height=h+"px";redraw()};
+ const redraw=()=>{const g=cv.getContext("2d"),d=window.devicePixelRatio||1;g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,cv.width,cv.height);g.lineCap="round";g.lineJoin="round";g.lineWidth=5;g.strokeStyle=getComputedStyle(document.body).color;
+  for(const st of strokes.concat(cur?[cur]:[])){if(!st.length)continue;g.beginPath();g.moveTo(st[0][0],st[0][1]);if(st.length===1)g.lineTo(st[0][0]+0.1,st[0][1]);for(let i=1;i<st.length-1;i++){const mx=(st[i][0]+st[i+1][0])/2,my=(st[i][1]+st[i+1][1])/2;g.quadraticCurveTo(st[i][0],st[i][1],mx,my)}if(st.length>1)g.lineTo(st[st.length-1][0],st[st.length-1][1]);g.stroke()}};
+ const pt=e=>{const r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]};
+ cv.addEventListener("pointerdown",e=>{e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(_){}cur=[pt(e)];redraw()});
+ cv.addEventListener("pointermove",e=>{if(!cur)return;e.preventDefault();cur.push(pt(e));redraw()});
+ const end=e=>{if(!cur)return;strokes.push(cur);cur=null;redraw()};
+ cv.addEventListener("pointerup",end);cv.addEventListener("pointercancel",end);
+ setTimeout(fit,0);window.addEventListener("resize",fit,{once:true});
+ return {wrap,ghost,undo:()=>{strokes.pop();redraw()},clear:()=>{strokes.length=0;redraw()}};
+}
+function drawKanji(m){
+ m.append(el("div",{className:"row"},el("button",{onclick:()=>back("bolimlar")},"← Orqaga")),el("h2",{},"Kanji doskasi"));
+ if(!KJ||KJ.i>=KJ.list.length&&!KJ.fin)kjStart();
+ if(!KJ.list.length){m.append(el("div",{className:"mut"},"Kanji bor kartochka topilmadi. Yapon kartochkasida so‘z kanji bilan (masalan 学校) va o‘qilishi (romaji) yozilgan bo‘lishi kerak."));KJ=null;return}
+ if(KJ.fin){m.append(el("div",{className:"panel"},el("b",{},"Tugadi!"),el("div",{},KJ.n+" ta so‘zdan "+KJ.ok+" tasini aniq yozdingiz."),el("button",{className:"pri",onclick:()=>{KJ=null;render()}},"Yana mashq qilish")));return}
+ const w=KJ.list[KJ.i];
+ m.append(el("div",{className:"mut"},"So‘z "+(KJ.i+1)+" / "+KJ.list.length+" · hiraganaga qarab kanjisini yozing"));
+ m.append(el("div",{className:"panel",style:"align-items:center;text-align:center"},el("div",{className:"kjh",lang:"ja"},w.hira),el("div",{className:"mut"},w.m||""),el("button",{className:"sm",onclick:()=>speakText(w.hira,"ja-JP")},"▶ Eshitish")));
+ if(!KJ.pad||KJ.padFor!==KJ.i){KJ.pad=kjPad();KJ.padFor=KJ.i}
+ const pad=KJ.pad;
+ m.append(pad.wrap,el("div",{className:"row wrap"},el("button",{className:"sm",onclick:pad.undo},"↶ Bekor qilish"),el("button",{className:"sm",onclick:pad.clear},"Tozalash"),...(KJ.checked?[el("button",{className:"sm",onclick:e=>{KJ.ghost=!KJ.ghost;pad.ghost.style.opacity=KJ.ghost?"0.28":"0";e.target.textContent=KJ.ghost?"Ustidagi izni yashirish":"Ustiga qo‘yib ko‘rish"}},KJ.ghost?"Ustidagi izni yashirish":"Ustiga qo‘yib ko‘rish")]:[])));
+ pad.ghost.textContent=KJ.checked?w.t:"";pad.ghost.style.setProperty("--n",Math.max(1,w.t.length));pad.ghost.style.opacity=KJ.ghost&&KJ.checked?"0.28":"0";
+ if(!KJ.checked){m.append(el("button",{className:"pri",onclick:()=>{KJ.checked=true;render()}},"Tekshirish"));return}
+ m.append(el("div",{className:"panel",style:"align-items:center;text-align:center"},el("div",{className:"mut"},"To‘g‘ri yozilishi"),el("div",{className:"kjans",lang:"ja"},w.t),el("div",{className:"mut"},w.r+" · "+w.m)));
+ m.append(el("div",{className:"mut"},"O‘zingiz yozganni solishtiring va baho bering:"),el("div",{className:"row"},...[["Xato",0],["Qisman",0.5],["Aniq",1]].map(([t,v])=>el("button",{className:"grow"+(v===1?" pri":""),onclick:()=>{
+  S.kj=obj(S.kj);const o=obj(S.kj[w.id]);S.kj[w.id]={n:(o.n||0)+1,ok:(o.ok||0)+v,u:Date.now()};
+  KJ.n++;if(v===1)KJ.ok++;act(1,v===1?3:1);
+  KJ.i++;KJ.checked=false;KJ.ghost=false;if(KJ.i>=KJ.list.length)KJ.fin=true;render();scrollTo(0,0)}},t))));
 }
 function drawTexts(m){
  m.append(el("div",{className:"row"},el("button",{onclick:()=>back("bolimlar")},"← Orqaga")),el("h2",{},"Matnlar"),el("div",{className:"mut"},"Ruscha matnni qo‘shing, 3 marta o‘qing, notanish so‘zni bosib tarjimasini ko‘ring, oxirida savollarga javob yozing."));
