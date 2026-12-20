@@ -224,6 +224,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
 input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 4px color-mix(in srgb,var(--acc) 30%,transparent)}
 .seg>.grow{flex:1 1 0;text-align:center}
 .seg[aria-label="Daraja"]{flex-wrap:wrap}.seg[aria-label="Daraja"] button{padding:7px 4px}
+.chip{display:inline-block;padding:4px 10px;border-radius:99px;background:var(--acc2,rgba(80,100,220,.12));font-size:.85rem}
 .sv{font-size:1.15rem;color:var(--acc)}
 .srange{display:flex;justify-content:space-between;font-size:.8rem;color:var(--mut);margin-top:-6px}
 .snum{width:92px;text-align:center;padding:7px 8px}
@@ -285,12 +286,12 @@ ja:{name:"Yapon tili",short:"日本語",nat:"日本語",wm:"字",lang:"ja-JP",de
  {h:"Uzun unlilar va kichik っ",x:"おばさん (xola) va おばあさん (buvi) bir cho‘ziq unli bilan farqlanadi. Kichik っ undoshni qo‘sh o‘qitadi: がっこう (gakkō).",go:"ja-w"},
  {h:"Kanji o‘qilishlari",x:"Bitta kanji bir nechta o‘qilishga ega (on va kun). Alohida emas, so‘z ichida yodlang.",go:"ja-kanji"}]}};
 const GAP=[0,1,3,7,16,35],KEY="soz-daftari-v2";const newCap=()=>S.newPer||10;
-const SC=["course","rev","rank","goal","newPer","builtin","bi","theme","tts","rem","goalG","goalX","remAsk"];
+const SC=["course","rev","rank","goal","newPer","builtin","bi","theme","tts","rem","goalG","goalX","remAsk","blk"];
 const blank=()=>({words:{},prog:{},days:{},xp:0,course:"ru",rev:false,rank:false,goal:10,newPer:10,builtin:false,bi:{ru:false,ja:false},lb:0,gt:{},gq:{},tx:{},dict:{},theme:"auto",tts:1,rem:{on:false,h:20,m:0},ach:{},dd:{},goalG:10,goalX:1});
 const obj=v=>v&&typeof v==="object"&&!Array.isArray(v)?v:{};
 const GK={c:["goal",10,100],g:["goalG",10,100],x:["goalX",1,10]};
 const gl=k=>{const f=GK[k];return S[f[0]]==null?f[1]:Math.max(0,+S[f[0]]||0)};
-const bump=k=>{const d=day();S.dd=obj(S.dd);S.dd[d]={...obj(S.dd[d])};S.dd[d][k]=(S.dd[d][k]||0)+1};
+const bump=k=>{const d=day();S.dd=obj(S.dd);S.dd[d]={...obj(S.dd[d])};S.dd[d][k]=(S.dd[d][k]||0)+1;syncBlock()};
 const ddn=k=>+(obj(obj(S.dd)[day()])[k]||0);
 function merge(a,b,localWins){
  const r={...blank(),...obj(a)};if(localWins)for(const k of SC)if(b[k]!==undefined)r[k]=b[k];
@@ -446,7 +447,8 @@ function drawWait(m){
 function goalPanel(){
  const rows=[["c","Kartochkalar"],["g","Testlar"],["x","Matnlar"]].filter(([k])=>gl(k)>0);
  const head=el("div",{className:"row"},el("b",{className:"grow"},"Bugungi maqsad"),el("button",{className:"sm",onclick:()=>go("profil","goal")},rows.length?"Sozlash":"Belgilash"));
- return el("div",{className:"panel"},head,...rows.map(([k,t])=>{const v=ddn(k),g=gl(k);return el("div",{className:"stack",style:"gap:4px"},el("div",{className:"row"},el("span",{className:"grow"},t),el("span",{className:"mut"},Math.min(v,g)+" / "+g+(v>=g?" ✓":""))),el("div",{className:"bar"},el("i",{style:"width:"+Math.min(100,v/g*100)+"%"})))}));
+const bl=S.blk&&S.blk.on&&isNat()?el("div",{className:"mut"},goalsMet()||S.blk.skip===day()?"Maqsad bajarildi, bloklangan ilovalar ochiq ✓":"Maqsad bajarilguncha tanlangan ilovalar yopiq"):null;
+ return el("div",{className:"panel"},head,bl,...rows.map(([k,t])=>{const v=ddn(k),g=gl(k);return el("div",{className:"stack",style:"gap:4px"},el("div",{className:"row"},el("span",{className:"grow"},t),el("span",{className:"mut"},Math.min(v,g)+" / "+g+(v>=g?" ✓":""))),el("div",{className:"bar"},el("i",{style:"width:"+Math.min(100,v/g*100)+"%"})))}));
 }
 function remAskPanel(){
  const later=()=>{S.remAsk=1;save();render()};
@@ -616,6 +618,22 @@ function cardList(onCount){
 
 /* ---- AI yordamchi: mavzu bo‘yicha material yaratish ---- */
 const TXSIZE={A1:[3,10,14],A2:[3,14,20],B1:[5,20,28],B2:[5,28,36],C1:[6,36,44],C2:[6,44,50],N5:[3,10,14],N4:[3,14,20],N3:[5,22,30],N2:[5,32,42],N1:[6,44,50]};
+function ruClean(t){
+ return String(t).replace(/[\u0301'’´`]/g,"").replace(/[\p{L}]+/gu,w=>{
+  if(!/[\p{Ll}]/u.test(w)||!/\p{Lu}/u.test(w.slice(1)))return w;
+  const lo=w.toLowerCase();return /\p{Lu}/u.test(w[0])&&w.length>1&&w.slice(1)===w.slice(1).toUpperCase()?w:(/\p{Lu}/u.test(w[0])?lo[0].toUpperCase()+lo.slice(1):lo);
+ });
+}
+function migrateTx(){
+ let ch=false;
+ for(const x of Object.values(S.tx||{})){
+  if(!x||x.x||(x.c||"ru")!=="ru")continue;
+  const txt=x.par.join(" ")+" "+x.q.map(q=>q.q+" "+q.a).join(" ");
+  if(!/[бвгджзйклмнпрстфхцчшщъь]['’´]/i.test(txt)&&!/[а-яё]\p{Lu}[а-яё]/u.test(txt))continue;
+  x.par=x.par.map(ruClean);x.q=x.q.map(q=>({...q,q:ruClean(q.q),a:ruClean(q.a)}));x.u=Date.now();ch=true;
+ }
+ if(ch)save();
+}
 function aiScriptBad(mode,txt,lvl,lenient){
  const ja=S.course==="ja",cnt=(re)=>(txt.match(re)||[]).length,letters=cnt(/\p{L}/gu)||1;
  const target=ja?cnt(/[\u3040-\u30ff\u3400-\u9fff]/g):cnt(/[А-Яа-яЁё]/g);
@@ -630,9 +648,9 @@ function aiMakePrompt(mode,topic,n,lvl,kind){
  const ja=S.course==="ja",L=ja?"Japanese":"Russian";
  const head="You create study material for an Uzbek speaker learning "+L+". "+(ja?"Write every Japanese word in real Japanese script (hiragana, katakana, kanji). NEVER write Japanese in romaji, except where the template asks for a romaji field.":"Write every Russian word in the Cyrillic alphabet. NEVER transliterate Russian into Latin letters.")+" Write all Uzbek in Latin script (use o‘ and g‘ with the ‘ character). Level: "+lvl+". Topic: "+topic+'.\nReturn ONLY JSON: {"text": string}. The "text" value must follow the template below EXACTLY, with newline characters, and nothing else (no markdown, no comments).\n';
  if(mode==="gram")return head+"Create ONE grammar topic with a short rule and exactly "+n+" test questions.\nTemplate:\n# <topic title in Uzbek>\n> <rule explanation in Uzbek, 2 to 5 short lines, each line starts with > >\n\n<sentence in "+L+" with the gap written as ___ (optionally a hint in brackets)>\n+ <correct answer>\n- <wrong option>\n- <wrong option>\n- <wrong option>\n? <one short Uzbek line explaining why>\n\n(blank line between questions; every question has exactly one + line, three - lines and one ? line; the + and - answers are in "+L+"; all "+n+" questions are different and test the topic).";
- if(mode==="sent")return head+"Create "+n+" useful, natural example sentences or short phrases about the topic, each with its Uzbek translation.\n"+(ja?"Template, one item per line: <Japanese> = <Uzbek translation> = <romaji, plain ASCII, no macrons>":"Template: lines alternate. Odd line: the Russian sentence, with an apostrophe right after the stressed vowel in every word of 2 or more syllables (example: Я люблю чита'ть). Even line: its Uzbek translation. No blank lines, no numbering.");
+ if(mode==="sent")return head+"Create "+n+" useful, natural example sentences or short phrases about the topic, each with its Uzbek translation.\n"+(ja?"Template, one item per line: <Japanese> = <Uzbek translation> = <romaji, plain ASCII, no macrons>":"Template: lines alternate. Odd line: the Russian sentence in plain normal spelling, WITHOUT stress marks and WITHOUT apostrophes. Even line: its Uzbek translation. No blank lines, no numbering.");
  const z=TXSIZE[lvl]||[3,10,14];
- return head+"Text style: "+(kind==="story"?"an interesting, engaging story or true event with a clear beginning, development and ending, vivid but natural.":"an informative text built on real, accurate facts (explanatory or encyclopedic style); do not invent statistics or dates you are unsure about.")+" Vocabulary and grammar must match the "+lvl+" level exactly, no harder.\nLENGTH IS IMPORTANT: create ONE reading text with at least "+z[0]+" paragraphs (separated by a blank line) and a total of "+z[1]+" to "+z[2]+" sentences, so each paragraph has several sentences. Do not write a short text. Then its Uzbek translation (one > line per paragraph), a glossary and exactly "+n+" comprehension questions with short model answers.\nTemplate:\n# <title in "+L+">\n<paragraph 1>\n\n<paragraph 2>\n\n<paragraph 3>\n\n(... as many paragraphs as required)\n\n> <Uzbek translation of paragraph 1>\n> <Uzbek translation of paragraph 2>\n(... one > line per paragraph)\n@ <hard word> = <Uzbek translation>   (5 to 8 glossary lines)\n? <question in "+L+">\n! <short model answer in "+L+">\n(repeat ? and ! for each question)."+(ja?"":" Put an apostrophe right after the stressed vowel in words of 2 or more syllables in the paragraphs.");
+ return head+"Text style: "+(kind==="story"?"an interesting, engaging story or true event with a clear beginning, development and ending, vivid but natural.":"an informative text built on real, accurate facts (explanatory or encyclopedic style); do not invent statistics or dates you are unsure about.")+" Vocabulary and grammar must match the "+lvl+" level exactly, no harder.\nLENGTH IS IMPORTANT: create ONE reading text with at least "+z[0]+" paragraphs (separated by a blank line) and a total of "+z[1]+" to "+z[2]+" sentences, so each paragraph has several sentences. Do not write a short text. Then its Uzbek translation (one > line per paragraph), a glossary and exactly "+n+" comprehension questions with short model answers.\nTemplate:\n# <title in "+L+">\n<paragraph 1>\n\n<paragraph 2>\n\n<paragraph 3>\n\n(... as many paragraphs as required)\n\n> <Uzbek translation of paragraph 1>\n> <Uzbek translation of paragraph 2>\n(... one > line per paragraph)\n@ <hard word> = <Uzbek translation>   (5 to 8 glossary lines)\n? <question in "+L+">\n! <short model answer in "+L+">\n(repeat ? and ! for each question)."+(ja?"":" Use plain normal Russian spelling in the paragraphs: no stress marks, no apostrophes, no unusual capital letters inside words.");
 }
 function drawAiMake(m){
  m.append(el("div",{className:"row"},el("button",{onclick:()=>back("kartochka")},"← Orqaga")),el("h2",{},"AI bilan yaratish"),el("div",{className:"mut"},"Mavzuni yozing, AI tayyor shablon yaratadi. Siz uni ko‘rib, tahrirlab, keyin qo‘shasiz. Internet va Profildagi AI kaliti kerak."));
@@ -663,6 +681,7 @@ function drawAiMake(m){
    for(let a=0;a<3;a++){
     const rr=await aiAsk(aiMakePrompt(mode,t,n,lvl,kind)+extra);
     txt=String(rr.text||"").replace(/\r/g,"").replace(/```[a-z]*/g,"").replace(/\*\*/g,"").trim();
+    if(!ja&&mode!=="gram")txt=ruClean(txt);
     if(mode==="gram"&&!/^#/.test(txt))txt="# "+t+"\n"+txt;
     if(mode==="text"&&!/^#/m.test(txt))txt="# "+t+"\n"+txt;
     const bad=aiScriptBad(mode,txt,lvl,a===2);if(!bad)break;
@@ -1034,10 +1053,73 @@ function pfRem(m){
    el("button",{onclick:async()=>{if(!nat){say("Sinov faqat o‘rnatilgan ilovada ishlaydi.");return}try{const LN=plug("LocalNotifications");let p=await LN.checkPermissions();if(p.display!=="granted")p=await LN.requestPermissions();if(p.display!=="granted"){say("Avval bildirishnomaga ruxsat bering.");return}await LN.schedule({notifications:[{id:2,title:"So‘z Daftari",body:"Sinov eslatmasi: hammasi ishlayapti.",smallIcon:"ic_stat",schedule:{at:new Date(Date.now()+5000),allowWhileIdle:true}}]});say("5 soniyadan keyin bildirishnoma keladi. Ilovani yopib qo‘yishingiz mumkin. Kelmasa, telefon sozlamalarida ilovaga bildirishnoma ruxsatini bering va batareya tejash rejimini o‘chiring.")}catch(e){say("Xato: "+errTxt(e))}}},"Sinov eslatmasi (5 soniyada)")));
  perm();
 }
+
+/* ---- ilovalarni bloklash (faqat APK) ---- */
+const BL=()=>plug("AppBlocker");
+function goalsMet(){
+ const av={c:()=>todayQueue("w").length,g:()=>todayQueue("g").length,x:()=>textList().length};
+ for(const k of ["c","g","x"]){const need=gl(k);if(need>0&&ddn(k)<need&&av[k]()>0)return false}
+ return true;
+}
+const goalsAny=()=>gl("c")>0||gl("g")>0||gl("x")>0;
+let _sbT;
+function syncBlock(now){
+ clearTimeout(_sbT);
+ const f=async()=>{if(!S.blk||!isNat())return;try{const met=goalsMet()||S.blk.skip===day();await BL().setConfig({apps:(S.blk.apps||[]).map(a=>a.id),enabled:!!S.blk.on,doneDay:met?day():""})}catch(e){}};
+ if(now)return f();
+ _sbT=setTimeout(f,400);
+}
+window.__blocked=n=>toast(n+" hozircha yopiq. Avval kunlik maqsadni bajaring.",4500);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)syncBlock()});
+function pfBlock(m){
+ pfTop(m,"Ilovalarni bloklash");
+ if(!isNat()){m.append(el("div",{className:"mut"},"Bu funksiya faqat telefonga o‘rnatilgan ilovada (APK) ishlaydi."));return}
+ const B=S.blk=S.blk||{on:false,apps:[]};if(!Array.isArray(B.apps))B.apps=[];
+ const box=el("div",{className:"stack"});
+ m.append(el("div",{className:"mut"},"Tanlangan ilovalar (masalan YouTube) bugungi kunlik maqsad bajarilmaguncha ochilmaydi: ochsangiz, So‘z Daftari o‘zi oldinga chiqib qoladi. Maqsad bajarilgach ilovalar ochiladi. Ertasi kuni yana yopiladi."),box);
+ let st={usage:false,overlay:false,battery:false},apps=null,picking=false,msg="";
+ const refresh=async()=>{try{st=await BL().status();msg=""}catch(e){msg="Native modul topilmadi: "+errTxt(e)}paint()};
+ window.__blkVis=()=>{if(view.tab==="profil"&&view.deck==="block"&&!document.hidden)refresh()};
+ if(!window.__blkVisOn){window.__blkVisOn=1;document.addEventListener("visibilitychange",()=>window.__blkVis&&window.__blkVis())}
+ const perm=(t,sub,ok,fn)=>el("div",{className:"panel",style:"flex-direction:row;align-items:center;gap:10px"},el("div",{className:"grow"},el("b",{},(ok?"✓ ":"✗ ")+t),el("div",{className:"mut"},sub)),ok?null:el("button",{className:"sm",onclick:async()=>{try{await fn()}catch(e){toast("Ochilmadi: "+errTxt(e),4000)}}},"Ruxsat berish"));
+ const paint=()=>{
+  const parts=[];
+  if(msg)parts.push(el("div",{className:"msg no",role:"status"},msg));
+  parts.push(el("div",{className:"sec"},"1. Ruxsatlar"),
+   perm("Foydalanish ma’lumotlari","Qaysi ilova ochilganini bilish uchun. Ochilgan ro‘yxatdan «So‘z Daftari» ni toping va yoqing.",st.usage,()=>BL().openUsageSettings()),
+   perm("Boshqa ilovalar ustida ko‘rsatish","Bloklangan ilova ochilganda ilovamizni oldinga chiqarish uchun.",st.overlay,()=>BL().openOverlaySettings()),
+   perm("Batareya tejash cheklovi (tavsiya)","Telefon xizmatni o‘chirib qo‘ymasligi uchun «Cheklovsiz» qiling.",st.battery,()=>BL().openBatterySettings()));
+  parts.push(el("div",{className:"sec"},"2. Bloklanadigan ilovalar"));
+  if(!picking){
+   parts.push(el("div",{className:"panel"},el("div",{className:"mut"},B.apps.length?B.apps.length+" ta ilova tanlangan:":"Hali ilova tanlanmagan."),...(B.apps.length?[el("div",{style:"display:flex;flex-wrap:wrap;gap:6px"},...B.apps.map(a=>el("span",{className:"chip"},a.name)))]:[]),
+    el("button",{onclick:async()=>{try{if(!apps){const r2=await BL().getApps();apps=r2.apps||[]}picking=true;paint()}catch(e){msg="Ilovalar ro‘yxati olinmadi: "+errTxt(e);paint()}}},B.apps.length?"Tanlovni o‘zgartirish":"Ilovalarni tanlash")));
+  }else{
+   const sel=new Set(B.apps.map(a=>a.id)),q=el("input",{type:"search",placeholder:"Qidirish",id:"blkq",autocomplete:"off"}),list=el("div",{className:"stack",style:"gap:2px;max-height:50vh;overflow:auto"});
+   const rows=apps.map(a=>{const cb=el("input",{type:"checkbox",checked:sel.has(a.id),style:"width:auto",onchange:e=>{e.target.checked?sel.add(a.id):sel.delete(a.id)}});return {a,row:el("label",{style:"display:flex;gap:10px;align-items:center;padding:8px 4px"},cb,a.name)}});
+   list.append(...rows.map(x=>x.row));
+   q.oninput=()=>{const t=q.value.trim().toLowerCase();rows.forEach(x=>{x.row.style.display=t&&!x.a.name.toLowerCase().includes(t)?"none":"flex"})};
+   parts.push(el("div",{className:"panel"},q,list,el("div",{className:"row"},el("button",{className:"pri grow",onclick:()=>{B.apps=apps.filter(a=>sel.has(a.id)).map(a=>({id:a.id,name:a.name}));save();picking=false;syncBlock(true);paint()}},"Tayyor"),el("button",{className:"grow",onclick:()=>{picking=false;paint()}},"Bekor qilish"))));
+  }
+  parts.push(el("div",{className:"sec"},"3. Yoqish"));
+  const cb=el("input",{type:"checkbox",checked:!!B.on,style:"margin-top:3px;width:auto",onchange:e=>{
+   if(e.target.checked){
+    if(!st.usage||!st.overlay){e.target.checked=false;toast("Avval 1-qadamdagi ikkala ruxsatni bering",4000);return}
+    if(!B.apps.length){e.target.checked=false;toast("Avval bloklanadigan ilovalarni tanlang",4000);return}
+    if(!goalsAny()){e.target.checked=false;toast("Avval Profilda kunlik maqsadni belgilang",4000);return}
+   }
+   B.on=e.target.checked;if(B.on)delete B.skip;save();syncBlock(true);paint()}});
+  const met=goalsMet();
+  parts.push(el("div",{className:"panel"},el("label",{style:"display:flex;gap:10px;align-items:flex-start"},cb,"Bloklashni yoqish"),
+   B.on?el("div",{className:"mut"},B.skip===day()?"Bugun uchun ochib qo‘yilgan.":met?"Bugungi maqsad bajarilgan, ilovalar ochiq. ✓":"Maqsad bajarilmagan, tanlangan ilovalar yopiq."):null,
+   B.on&&!met&&B.skip!==day()?el("button",{className:"sm",onclick:e=>{if(!e.target.dataset.a){e.target.dataset.a=1;e.target.textContent="Rostdan ham bugunga ochilsinmi? Qayta bosing";return}B.skip=day();save();syncBlock(true);paint()}},"Favqulodda: bugunga ochib qo‘yish"):null));
+  box.replaceChildren(...parts);
+ };
+ paint();refresh();
+}
 function pfAi(m){pfTop(m,"Sun’iy intellekt");m.append(aiProfile())}
 function drawProfile(m){
  const sd=view.deck;
- if(sd==="goal")return pfGoal(m);if(sd==="tts")return pfTts(m);if(sd==="rem")return pfRem(m);if(sd==="ai")return pfAi(m);
+ if(sd==="goal")return pfGoal(m);if(sd==="tts")return pfTts(m);if(sd==="rem")return pfRem(m);if(sd==="ai")return pfAi(m);if(sd==="block")return pfBlock(m);
  const c=C[S.course],ja=S.course==="ja",rem=S.rem||{on:false,h:20,m:0};
  const av=el("div",{className:"logo big"+(ja?" jp":"")},ja?"あ":"Я");
  m.append(el("div",{className:"panel",style:"flex-direction:row;align-items:center;gap:14px"},av,el("div",{},el("h2",{},"Profil"),el("div",{className:"mut"},c.name+" · "+streak()+" kun ketma-ket · "+(S.xp||0)+" ball"))));
@@ -1048,6 +1130,7 @@ function drawProfile(m){
   act("♪","Ovoz tezligi",(S.tts||1)+"×",()=>go("profil","tts")),
   act("◷","Eslatma",rem.on?"Har kuni "+pad2(rem.h)+":"+pad2(rem.m):"O‘chiq",()=>go("profil","rem")),
   act("✦","Sun’iy intellekt",aiCfg().key?"Kalit kiritilgan":"Kalit kiritilmagan",()=>go("profil","ai")),
+  act("⛔","Ilovalarni bloklash",(S.blk&&S.blk.on)?(S.blk.apps||[]).length+" ta ilova · yoqilgan":"O‘chiq",()=>go("profil","block")),
   act("⇩","Zaxira va tiklash","Fayl qilib saqlash yoki yuklash",()=>go("zaxira")));
 }
 
@@ -1355,7 +1438,7 @@ function drawText(m,id){
  tx.addEventListener("click",e=>{const n=e.target.closest&&e.target.closest(".w");if(!n)return;document.querySelectorAll(".w.sel").forEach(z=>z.classList.remove("sel"));n.classList.add("sel");showSheet(x,n.dataset.w,sentenceOf(n,n.dataset.w))});
  m.append(tx,sheetBox);
 }
-applyTheme();checkAch(true);
+migrateTx();applyTheme();checkAch(true);syncBlock(true);
 if(isNat()&&S.rem&&S.rem.on)applyReminder(true).catch(()=>{});
 render();connect();
 </script>

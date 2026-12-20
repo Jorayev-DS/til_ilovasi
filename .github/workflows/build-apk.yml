@@ -43,13 +43,26 @@ jobs:
           cat > "$f" <<EOF
           $pkg
 
+          import android.content.Intent;
           import android.os.Bundle;
           import androidx.activity.OnBackPressedCallback;
           import com.getcapacitor.BridgeActivity;
+          import org.json.JSONObject;
 
           public class MainActivity extends BridgeActivity {
             @Override
+            protected void onNewIntent(Intent intent) {
+              super.onNewIntent(intent);
+              setIntent(intent);
+              String n = intent == null ? null : intent.getStringExtra("blocked_name");
+              if (n != null && getBridge() != null && getBridge().getWebView() != null) {
+                getBridge().getWebView().evaluateJavascript("window.__blocked&&window.__blocked(" + JSONObject.quote(n) + ")", null);
+              }
+            }
+
+            @Override
             public void onCreate(Bundle savedInstanceState) {
+              registerPlugin(AppBlockerPlugin.class);
               super.onCreate(savedInstanceState);
               getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
                 @Override
@@ -65,6 +78,17 @@ jobs:
           EOF
           sed -i 's/^          //' "$f"
           cat "$f"
+
+      - name: Ilovalarni bloklash (native kod)
+        run: |
+          f=$(find android/app/src/main/java -name MainActivity.java | head -1)
+          dir=$(dirname "$f")
+          pkgname=$(grep -m1 '^package ' "$f" | sed 's/package //; s/;//')
+          for n in AppBlockerPlugin BlockerService BootReceiver; do
+            sed "s/^package PKG;/package $pkgname;/" native/$n.java > "$dir/$n.java"
+          done
+          python3 native/patch_manifest.py android/app/src/main/AndroidManifest.xml
+          ls "$dir"
 
       - name: Eslatma uchun ruxsatlar va ikonka
         run: |
