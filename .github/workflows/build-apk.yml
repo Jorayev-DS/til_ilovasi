@@ -11,6 +11,16 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - course: ru
+            appid: uz.sozdaftari.ru
+            appname: "So‘z Daftari Rus"
+          - course: ja
+            appid: uz.sozdaftari.ja
+            appname: "So‘z Daftari Yapon"
     steps:
       - uses: actions/checkout@v4
 
@@ -30,6 +40,19 @@ jobs:
         run: |
           mkdir -p www
           cp index.html www/index.html
+          python3 - <<'PY'
+          p = "www/index.html"
+          s = open(p, encoding="utf-8").read()
+          assert s.count("<script>") >= 1
+          s = s.replace("<script>", '<script>window.__COURSE="${{ matrix.course }}";</script><script>', 1)
+          open(p, "w", encoding="utf-8").write(s)
+          PY
+          grep -c "__COURSE" www/index.html
+          node -e "
+          const fs=require('fs');const c=JSON.parse(fs.readFileSync('capacitor.config.json','utf8'));
+          c.appId='${{ matrix.appid }}';c.appName='${{ matrix.appname }}';
+          fs.writeFileSync('capacitor.config.json',JSON.stringify(c,null,2));
+          console.log(c.appId,c.appName);"
 
       - name: Android loyihasini yaratish
         run: |
@@ -108,9 +131,9 @@ jobs:
       - name: Ikonka va versiya
         run: |
           for d in android/app/src/main/res/mipmap-*dpi; do
-            cp icon-192.png "$d/ic_launcher.png"
-            cp icon-192.png "$d/ic_launcher_round.png"
-            cp icon-192.png "$d/ic_launcher_foreground.png"
+            cp icon-${{ matrix.course }}-192.png "$d/ic_launcher.png"
+            cp icon-${{ matrix.course }}-192.png "$d/ic_launcher_round.png"
+            cp icon-${{ matrix.course }}-192.png "$d/ic_launcher_foreground.png"
           done
           rm -rf android/app/src/main/res/mipmap-anydpi-v26
           sed -i "s/versionCode 1/versionCode ${{ github.run_number }}/" android/app/build.gradle
@@ -146,22 +169,33 @@ jobs:
 
       - name: Imzo bir xilligini tekshirish
         run: |
-          cp android/app/build/outputs/apk/debug/app-debug.apk soz-daftari.apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk soz-daftari-${{ matrix.course }}.apk
           AS=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner
           EXP=$(keytool -list -v -keystore debug.keystore -storepass android -alias androiddebugkey | grep -m1 'SHA256:' | sed 's/.*SHA256: *//' | tr -d ':' | tr 'A-F' 'a-f')
-          GOT=$("$AS" verify --print-certs soz-daftari.apk | grep -m1 'SHA-256 digest' | sed 's/.*: *//' | tr 'A-F' 'a-f')
+          GOT=$("$AS" verify --print-certs soz-daftari-${{ matrix.course }}.apk | grep -m1 'SHA-256 digest' | sed 's/.*: *//' | tr 'A-F' 'a-f')
           echo "Kalitdagi imzo: $EXP"
           echo "APK dagi imzo:  $GOT"
           if [ -n "$EXP" ] && [ -n "$GOT" ] && [ "$EXP" != "$GOT" ]; then echo "IMZO MOS EMAS"; exit 1; fi
 
       - uses: actions/upload-artifact@v4
         with:
-          name: soz-daftari-apk
-          path: soz-daftari.apk
+          name: apk-${{ matrix.course }}
+          path: soz-daftari-${{ matrix.course }}.apk
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: apks
+          merge-multiple: true
 
       - name: Releases bo'limiga qo'yish
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
+          ls -la apks
           gh release delete apk -y --cleanup-tag || true
-          gh release create apk soz-daftari.apk --target "$GITHUB_SHA" --title "So'z Daftari APK" --notes "Oxirgi APK. Telefonda yuklab o'rnating."
+          gh release create apk apks/soz-daftari-ru.apk apks/soz-daftari-ja.apk --target "$GITHUB_SHA" --title "So'z Daftari APK" --notes "Ikkita alohida ilova: Rus tili (soz-daftari-ru.apk) va Yapon tili (soz-daftari-ja.apk)."

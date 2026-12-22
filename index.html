@@ -231,6 +231,7 @@ input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 4px color
 .kjh{font-size:2.4rem;font-weight:700}
 .kjans{font-size:4rem;line-height:1.2;font-family:"Noto Sans JP","Noto Sans CJK JP","Hiragino Sans","Yu Gothic",sans-serif}
 .chip{display:inline-block;padding:4px 10px;border-radius:99px;background:var(--acc2,rgba(80,100,220,.12));font-size:.85rem}
+#seg[hidden]{display:none!important}
 .sv{font-size:1.15rem;color:var(--acc)}
 .srange{display:flex;justify-content:space-between;font-size:.8rem;color:var(--mut);margin-top:-6px}
 .snum{width:92px;text-align:center;padding:7px 8px}
@@ -307,7 +308,9 @@ r.dd={...obj(a.dd)};for(const [d,v] of Object.entries(obj(b.dd))){const o={...ob
  r.ach={...obj(a.ach)};for(const [k,v] of Object.entries(obj(b.ach)))r.ach[k]=Math.min(v,r.ach[k]||v);
   r.xp=Math.max(a.xp||0,b.xp||0);r.lb=Math.max(a.lb||0,b.lb||0);return r;
 }
+const LOCK=window.__COURSE||"";
 let S=blank();try{S=merge(blank(),JSON.parse(localStorage.getItem(KEY))||{},true)}catch(e){}
+if(LOCK)S.course=LOCK;
 if(S.builtin){S.bi={...S.bi,ru:true};S.builtin=false}
 let ref=null,rankRef=null,timer=null,saving=false,dirty=false,acted=false,online=false,rankRows=null,names={},meId=null,usr=null;
 const $=id=>document.getElementById(id),status=t=>$("sync").textContent=t;
@@ -362,17 +365,19 @@ const gramDecks=()=>Object.entries(S.gt).filter(([,t])=>!t.x&&(t.c||"ru")===S.co
 const allItems=()=>[...decks().flatMap(d=>d.items),...gramDecks().flatMap(d=>d.items)];
 const pr=id=>S.prog[id];
 const LV=[60e3,180e3],LVN=["1 daqiqa","3 daqiqa","1 kun","5 kun","15 kun","30 kun","60 kun"],DAYS=[0,0,1,5,15,30,60];
+const TLV=[60e3,180e3,600e3],TDAYS=[0,0,0,1,5,15,25,35,60],TNAMES=["1 daq","3 daq","10 daq","1 kun","5 kun","15 kun","25 kun","35 kun","60 kun"];
 const lv0=p=>p?(p.l!==undefined?p.l:Math.min(6,(p.b||0)+1)):1;
 const dts=p=>p.t!==undefined?p.t:new Date((p.due||day())+"T00:00:00").getTime();
 const isDue=w=>{const p=pr(w.id);return !!p&&dts(p)<=Date.now()};
 const dstr=t=>{const d=new Date(t);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
-const dueAt=l=>{if(l<2)return Date.now()+LV[l];const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()+DAYS[l]);return d.getTime()};
+const dueAt=(l,g)=>{if(g){if(l<3)return Date.now()+TLV[l];const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()+TDAYS[l]);return d.getTime()}if(l<2)return Date.now()+LV[l];const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()+DAYS[l]);return d.getTime()};
 function rate0(w,r){
- let p=pr(w.id);const c=lv0(p),dueNow=!p||dts(p)<=Date.now();
+ let p=pr(w.id);const c=p?lv0(p):(w.g?0:1),dueNow=!p||dts(p)<=Date.now();
  p=p?{...p}:{f:day()};
  S.days[day()]=(S.days[day()]||0)+1;bump(w.g?"g":"c");if(r>0)S.xp=(S.xp||0)+1;
  if(!dueNow&&r>0){save();return null}
- const nl=Math.max(0,Math.min(6,c+r-1)),t=dueAt(nl);
+ const nl=Math.max(0,Math.min(w.g?8:6,c+r-1)),t=dueAt(nl,w.g);
+ if(w.g)p.t9=1;
  p.l=nl;p.t=t;p.b=Math.max(0,Math.min(5,nl-1));p.due=dstr(t);p.u=Date.now();S.prog[w.id]=p;save();return {l:nl,t};
 }
 const dueNew=(items,cap)=>{const due=items.filter(isDue);const f=items.filter(w=>!pr(w.id));return [...shuffle(due),...f.slice(0,cap)]};
@@ -382,6 +387,7 @@ const todayQueue=kind=>{let all=allItems();if(kind==="w")all=all.filter(w=>!isG(
 function rate(w,r){const x=rate0(w,r);checkAch();return x}
 function record(w,good,adv){record0(w,good,adv);checkAch()}
 function record0(w,good,adv){
+ if(w.g)return void rate(w,good?2:0);
  if(!good)return void rate(w,0);
  if(adv)return void rate(w,2);
  S.days[day()]=(S.days[day()]||0)+1;bump(w.g?"g":"c");S.xp=(S.xp||0)+1;
@@ -428,9 +434,10 @@ function appBack(){
  else{lastBack=now;toast("Chiqish uchun yana bosing")}
 }
 function render(){
+ if(LOCK&&S.course!==LOCK)S.course=LOCK;
  try{syncBlock()}catch(e){}
  document.documentElement.dataset.course=S.course;applyTheme();
- $("seg").replaceChildren(...["ru","ja"].map(c=>el("button",{type:"button",className:isJp(C[c].short)?"jp":"","aria-pressed":S.course===c,onclick:()=>{if(S.course===c)return;S.course=c;save();view.deck=null;session=null;render()}},C[c].short)));
+ $("seg").hidden=!!LOCK;if(!LOCK)$("seg").replaceChildren(...["ru","ja"].map(c=>el("button",{type:"button",className:isJp(C[c].short)?"jp":"","aria-pressed":S.course===c,onclick:()=>{if(S.course===c)return;S.course=c;save();view.deck=null;session=null;render()}},C[c].short)));
  window.TI={"statistika":"<path d=\"M3 3v18h18\"/><path d=\"M7 15l4-5 3 3 5-7\"/>","bugun": "<path d=\"M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-4v-6H8v6H4a1 1 0 0 1-1-1z\"/>", "bolimlar": "<rect x=\"3\" y=\"3\" width=\"7.5\" height=\"7.5\" rx=\"2\"/><rect x=\"13.5\" y=\"3\" width=\"7.5\" height=\"7.5\" rx=\"2\"/><rect x=\"3\" y=\"13.5\" width=\"7.5\" height=\"7.5\" rx=\"2\"/><rect x=\"13.5\" y=\"13.5\" width=\"7.5\" height=\"7.5\" rx=\"2\"/>", "kartochka": "<rect x=\"3\" y=\"7\" width=\"18\" height=\"13\" rx=\"2.5\"/><path d=\"M7 3.5h10\"/><path d=\"M8 13.5h8\"/>", "zaxira": "<path d=\"M12 4v11m0 0l-4-4m4 4l4-4\"/><path d=\"M4 20h16\"/>", "reyting": "<path d=\"M6 20v-9m6 9V4m6 16v-6\"/>"};
  $("tabs").replaceChildren(...tabsFor().map(([k,n])=>{const ic=el("span",{className:"ic"});ic.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+(TI[k]||"")+"</svg>";return el("button",{type:"button","aria-current":view.tab===k&&!session?"page":null,onclick:()=>go(k)},ic,el("span",{},n))}));
  const lg=$("logo");lg.textContent=S.course==="ja"?"あ":"Я";lg.className="logo"+(S.course==="ja"?" jp":"")+(view.tab==="profil"&&!session?" cur":"");lg.onclick=()=>go("profil");
@@ -451,6 +458,14 @@ function drawWait(m){
  upd();
 }
 
+
+function stagePanels(){
+ const its=allItems(),cards=its.filter(w=>!isG(w)),tests=its.filter(isG),out=[];
+ const mk=(title,items,names,mx)=>{if(!items.length)return;const cnt=Array(mx+2).fill(0);items.forEach(w=>{const p=pr(w.id);cnt[p?1+Math.min(mx,lv0(p)):0]++});out.push(el("div",{className:"panel"},el("div",{className:"sec"},title),el("div",{className:"stages",style:"flex-wrap:wrap"},...cnt.map((n,i)=>el("div",{className:"stage"},el("b",{},String(n)),el("span",{},["Yangi",...names][i]))))))};
+ mk("Kartochkalar: eslash bosqichlari",cards,["1 daq","3 daq","1 kun","5 kun","15 kun","30 kun","60 kun"],6);
+ mk("Testlar: eslash bosqichlari",tests,TNAMES,8);
+ return out;
+}
 function goalPanel(){
  const rows=[["c","Kartochkalar"],["g","Testlar"],["x","Matnlar"]].filter(([k])=>gl(k)>0);
  const head=el("div",{className:"row"},el("b",{className:"grow"},"Bugungi maqsad"),el("button",{className:"sm",onclick:()=>go("profil","goal")},rows.length?"Sozlash":"Belgilash"));
@@ -469,10 +484,14 @@ function drawHome(m){
  m.append(el("div",{className:"stats"},stat(q.length,"takrorlash"),stat(streak(),"kun ketma-ket"),stat(S.xp||0,"ball")));
  {const hasG=gramDecks().some(d=>d.items.length),tl=textList(),tcur=tl.find(x=>(x.reads||0)>0&&(x.reads||0)<3)||tl.find(x=>!(x.reads||0)&&!(x.done||0))||tl[0];
  const blk=(t,sub,btns)=>el("div",{className:"panel"},el("b",{},t),el("div",{className:"mut"},sub),...btns);
- m.append(blk("So‘zlar va gaplar",qw.length?qw.length+" ta karta navbatda":"Hozircha navbat bo‘sh",[el("button",{className:"pri",disabled:!qw.length,onclick:()=>start("card",qw,{ans:null,auto:1})},"Takrorlashni boshlash")]));
- if(hasG)m.append(blk("Grammatika testlari",qg.length?qg.length+" ta savol navbatda":"Hozircha navbat bo‘sh",[el("button",{className:"pri",disabled:!qg.length,onclick:()=>start("card",qg,{ans:null,auto:1})},"Testni boshlash")]));
- m.append(blk("Matnlar",tl.length?tl.length+" ta matn · "+tl.filter(x=>(x.done||0)>0).length+" tasi 3 marta o‘qilgan":"Hali matn qo‘shilmagan",[...(tcur?[el("button",{className:"pri",onclick:()=>go("bolimlar","matn:"+tcur.id)},((tcur.reads||0)>0&&(tcur.reads||0)<3?"Davom etish: ":"O‘qish: ")+tcur.title)]:[]),el("button",{onclick:()=>go("bolimlar","matnlar")},"Barcha matnlar")]))}
- const its=allItems();if(its.length){const cnt=Array(8).fill(0);its.forEach(w=>{const p=pr(w.id);cnt[p?1+lv0(p):0]++});const nm=["Yangi","1 daq","3 daq","1 kun","5 kun","15 kun","30 kun","60 kun"];m.append(el("div",{className:"panel"},el("div",{className:"sec"},"Eslash bosqichlari"),el("div",{className:"stages"},...cnt.map((n,i)=>el("div",{className:"stage"},el("b",{},String(n)),el("span",{},nm[i]))))))}
+ m.append(blk("So‘zlar va gaplar",qw.length?qw.length+" ta karta navbatda":"Hozircha navbat bo‘sh",[el("button",{className:"pri",disabled:!qw.length,onclick:()=>start("card",qw,{ans:null,auto:1})},"Takrorlashni boshlash"),...(!qw.length&&allItems().some(w=>!isG(w))?[el("button",{onclick:()=>start("card",shuffle(allItems().filter(w=>!isG(w))).slice(0,20),{ans:null,auto:1})},"Qo‘shimcha mashq (20 ta)")]:[])]));
+ if(hasG)m.append(blk("Grammatika testlari",qg.length?qg.length+" ta savol navbatda":"Hozircha navbat bo‘sh",[el("button",{className:"pri",disabled:!qg.length,onclick:()=>start("card",qg,{ans:null,auto:1})},"Testni boshlash"),...(!qg.length&&allItems().some(isG)?[el("button",{onclick:()=>start("card",shuffle(allItems().filter(isG)).slice(0,20),{ans:null,auto:1})},"Qo‘shimcha mashq (20 ta)")]:[])]));
+ {const un=tl.filter(x=>!((x.done||0)>0)).sort((a,b)=>((b.reads||0)-(a.reads||0))||((b.u||0)-(a.u||0)));
+  m.append(el("div",{className:"panel"},el("b",{},"Matnlar"),el("div",{className:"mut"},!tl.length?"Hali matn qo‘shilmagan":un.length?"3 marta o‘qilmagan: "+un.length+" ta":"Hammasi 3 martadan o‘qilgan ✓"),
+   ...un.slice(0,4).map(x=>el("button",{className:"rowbtn",onclick:()=>go("bolimlar","matn:"+x.id)},el("span",{className:"g"},Math.min(3,x.reads||0)+"/3"),el("div",{},el("b",{},x.title),el("small",{},x.par.length+" abzats"+(x.q.length?" · "+x.q.length+" savol":""))),el("span",{className:"mut"},"›"))),
+   ...(un.length>4?[el("div",{className:"mut"},"Yana "+(un.length-4)+" ta matn ro‘yxatda")]:[]),
+   el("button",{onclick:()=>go("bolimlar","matnlar")},"Barcha matnlar")))}}
+ m.append(...stagePanels());
  if(SOLO&&(Object.values(S.words).some(w=>!w.x)||Object.values(S.gq).some(g=>!g.x))&&(!S.lb||Date.now()-S.lb>7*864e5))m.append(el("div",{className:"panel"},el("h3",{},"Zaxira nusxa oling"),el("div",{className:"mut"},"Ilova o‘chib qolsa yoki telefon almashsa, kartochkalaringiz yo‘qolmasligi uchun."),el("button",{onclick:()=>go("zaxira")},"Zaxira olish")));
  m.append(goalPanel());
  if(isNat()&&!(S.rem&&S.rem.on)&&!S.remAsk)m.append(remAskPanel());
@@ -631,6 +650,11 @@ function ruClean(t){
   if(!/[\p{Ll}]/u.test(w)||!/\p{Lu}/u.test(w.slice(1)))return w;
   const lo=w.toLowerCase();return /\p{Lu}/u.test(w[0])&&w.length>1&&w.slice(1)===w.slice(1).toUpperCase()?w:(/\p{Lu}/u.test(w[0])?lo[0].toUpperCase()+lo.slice(1):lo);
  });
+}
+function migrateTests(){
+ const M=[0,1,3,4,5,6,8];let ch=false;
+ for(const [id,p] of Object.entries(S.prog)){if(!S.gq[id]||p.t9)continue;p.l=M[Math.max(0,Math.min(6,lv0(p)))];p.t9=1;ch=true}
+ if(ch)save();
 }
 function migrateTx(){
  let ch=false;
@@ -928,7 +952,7 @@ const gqCount=()=>Object.values(S.gq).filter(g=>!g.x).length;
 const goalDays=()=>Object.values(obj(S.dd)).filter(v=>(v.c||0)+(v.g||0)+(v.x||0)>0&&(v.c||0)>=gl("c")&&(v.g||0)>=gl("g")&&(v.x||0)>=gl("x")).length;
 const maxLvl=()=>Object.values(S.prog).reduce((a,p)=>Math.max(a,lv0(p)),0);
 const doneTexts=()=>Object.values(S.tx).filter(t=>!t.x&&(t.done||0)>0).length;
-const masteredN=()=>Object.values(S.prog).filter(p=>lv0(p)>=4).length;
+const masteredN=()=>Object.entries(S.prog).filter(([id,p])=>lv0(p)>=(S.gq[id]?5:4)).length;
 const ACH=[
  ["first","Birinchi qadam","Birinchi javobingizni bering",()=>[totalAns(),1]],
  ["a500b","500 ta javob","Jami 500 ta javob bering",()=>[totalAns(),500]],
@@ -943,7 +967,7 @@ const ACH=[
  ["c1500","1500 ta kartochka","1500 ta kartochka qo‘shing",()=>[cardCount(),1500]],
  ["m50b","O‘zlashtirish","50 ta karta 15 kun bosqichiga yetsin",()=>[masteredN(),50]],
  ["m300","300 ta o‘zlashtirilgan","300 ta karta 15 kun bosqichiga yetsin",()=>[masteredN(),300]],
- ["l60b","Uzoq xotira","20 ta karta 60 kun bosqichiga yetsin",()=>[Object.values(S.prog).filter(p=>lv0(p)>=6).length,20]],
+ ["l60b","Uzoq xotira","20 ta karta 60 kun bosqichiga yetsin",()=>[Object.entries(S.prog).filter(([id,p])=>lv0(p)>=(S.gq[id]?8:6)).length,20]],
  ["g50","Grammatik","50 ta grammatika savoli qo‘shing",()=>[gqCount(),50]],
  ["tx5b","Matn o‘quvchi","5 ta matnni 3 martadan o‘qing",()=>[doneTexts(),5]],
  ["tx25","Kitobxon","25 ta matnni 3 martadan o‘qing",()=>[doneTexts(),25]],
@@ -987,8 +1011,7 @@ function drawStats(m){
  const cb=el("div",{});cb.innerHTML=barChart(statRange);
  m.append(el("div",{className:"panel"},el("div",{className:"row"},el("div",{className:"sec grow"},"Kunlik javoblar"),el("div",{className:"seg",role:"group","aria-label":"Davr"},...[7,30].map(n=>el("button",{type:"button","aria-pressed":statRange===n,onclick:()=>{statRange=n;render()}},n+" kun")))),cb));
  const its=allItems();
- if(its.length){const cnt=Array(8).fill(0);its.forEach(w=>{const p=pr(w.id);cnt[p?1+lv0(p):0]++});const nm=["Yangi","1 daq","3 daq","1 kun","5 kun","15 kun","30 kun","60 kun"];
-  m.append(el("div",{className:"panel"},el("div",{className:"sec"},"Eslash bosqichlari"),el("div",{className:"stages"},...cnt.map((n,i)=>el("div",{className:"stage"},el("b",{},String(n)),el("span",{},nm[i]))))))}
+ m.append(...stagePanels());
  const st=(a,l)=>el("div",{},el("b",{},String(a)),el("span",{className:"mut"},l));
  m.append(el("div",{className:"stats"},st(totalAns(),"jami javob"),st(activeDays(),"faol kun"),st(bestStreak(),"eng uzun seriya")),
   el("div",{className:"stats"},st(cardCount(),"kartochka"),st(masteredN(),"o‘zlashtirilgan"),st(S.xp||0,"ball")));
@@ -1065,7 +1088,7 @@ function pfRem(m){
 /* ---- ilovalarni bloklash (faqat APK) ---- */
 const BL=()=>plug("AppBlocker");
 function goalsMet(){
- const availAll=k=>{const c0=S.course;let n=0;try{for(const c of ["ru","ja"]){S.course=c;n+=k==="x"?textList().length:todayQueue(k).length}}finally{S.course=c0}return n};
+ const availAll=k=>{const c0=S.course;let n=0;try{for(const c of (LOCK?[LOCK]:["ru","ja"])){S.course=c;n+=k==="x"?textList().length:allItems().filter(w=>k==="g"?isG(w):!isG(w)).length}}finally{S.course=c0}return n};
  const av={c:()=>availAll("w"),g:()=>availAll("g"),x:()=>availAll("x")};
  for(const k of ["c","g","x"]){const need=gl(k);if(need>0&&ddn(k)<need&&av[k]()>0)return false}
  return true;
@@ -1118,6 +1141,8 @@ function pfBlock(m){
    }
    B.on=e.target.checked;if(B.on)delete B.skip;save();syncBlock(true);paint()}});
   const met=goalsMet();
+  const names={c:"Kartochkalar",g:"Testlar",x:"Matnlar"};
+  parts.push(el("div",{className:"panel"},el("b",{},"Bugungi maqsad holati"),...["c","g","x"].map(k=>el("div",{className:"row"},el("span",{className:"grow"},names[k]),el("span",{className:"mut"},gl(k)>0?Math.min(ddn(k),gl(k))+" / "+gl(k)+(ddn(k)>=gl(k)?" ✓":""):"maqsad yo‘q")))));
   parts.push(el("div",{className:"panel"},el("label",{style:"display:flex;gap:10px;align-items:flex-start"},cb,"Bloklashni yoqish"),
    B.on?el("div",{className:"mut"},B.skip===day()?"Bugun uchun ochib qo‘yilgan.":met?"Bugungi maqsad bajarilgan, ilovalar ochiq. ✓":"Maqsad bajarilmagan, tanlangan ilovalar yopiq."):null,
    B.on&&!met&&B.skip!==day()?el("button",{className:"sm",onclick:e=>{if(!e.target.dataset.a){e.target.dataset.a=1;e.target.textContent="Rostdan ham bugunga ochilsinmi? Qayta bosing";return}B.skip=day();save();syncBlock(true);paint()}},"Favqulodda: bugunga ochib qo‘yish"):null));
@@ -1518,7 +1543,7 @@ function drawText(m,id){
  tx.addEventListener("click",e=>{const n=e.target.closest&&e.target.closest(".w");if(!n)return;document.querySelectorAll(".w.sel").forEach(z=>z.classList.remove("sel"));n.classList.add("sel");showSheet(x,n.dataset.w,sentenceOf(n,n.dataset.w))});
  m.append(tx,sheetBox);
 }
-migrateTx();applyTheme();checkAch(true);syncBlock(true);
+migrateTests();migrateTx();applyTheme();checkAch(true);syncBlock(true);
 if(isNat()&&S.rem&&S.rem.on)applyReminder(true).catch(()=>{});
 render();connect();
 </script>
