@@ -244,6 +244,33 @@ body.sheeton .rdbar{bottom:calc(290px + env(safe-area-inset-bottom,0px))}
 .row.wrap{flex-wrap:wrap}.sm{padding:8px 12px;font-size:.9rem}
 
 a{color:var(--acc);font-weight:600}
+
+/* v21 tugmalar */
+:root{--soft:color-mix(in srgb,var(--acc) 11%,var(--paper));--softh:color-mix(in srgb,var(--acc) 20%,var(--paper))}
+button{border:0;background:var(--soft);color:var(--acc);border-radius:14px;padding:11px 16px;font-weight:700;box-shadow:none;letter-spacing:.005em}
+button:hover:not(:disabled){background:var(--softh);border-color:transparent}
+button:focus-visible{outline:3px solid color-mix(in srgb,var(--acc) 45%,transparent);outline-offset:2px}
+button.pri{background:linear-gradient(135deg,var(--h1),var(--h2));color:#fff;border-radius:16px;padding:14px 18px;box-shadow:0 10px 22px -10px var(--sh),inset 0 1px 0 rgba(255,255,255,.25)}
+button.pri:hover:not(:disabled){filter:brightness(1.07);background:linear-gradient(135deg,var(--h1),var(--h2))}
+button svg{vertical-align:-3.5px;margin-right:6px;flex:none}
+.ib{width:38px;height:38px;padding:0;border-radius:12px;display:inline-grid;place-items:center;flex:none;background:var(--soft);color:var(--acc)}
+.ib svg{margin:0;vertical-align:0}
+.ib.del{background:var(--nobg);color:var(--no)}
+.ib.del:hover:not(:disabled){background:color-mix(in srgb,var(--no) 22%,var(--paper))}
+.ib.del.ask{width:auto;padding:0 12px;font-size:.85rem;background:var(--no);color:#fff}
+.seg{border:0;background:var(--soft);padding:3px;gap:2px;border-radius:14px}
+.seg button{background:none;color:var(--mut);border-radius:11px}
+.seg button[aria-pressed="true"]{background:var(--paper);color:var(--acc);box-shadow:0 2px 8px -3px var(--sh)}
+.opts button{background:var(--paper);color:var(--fg);border:1.5px solid var(--line);box-shadow:0 2px 0 var(--line);font-weight:600}
+.opts button:hover:not(:disabled){border-color:var(--acc);background:var(--soft)}
+.rowbtn{background:var(--paper);color:var(--fg);border:1px solid var(--line)}
+.tabs button{background:none;color:var(--mut)}
+.tabs button:hover:not(:disabled){background:none}
+.tabs button[aria-selected="true"],.tabs button.on,.tabs button[aria-current]{color:var(--acc)}
+.rdbar button{background:var(--paper);color:var(--acc);border:1px solid var(--line)}
+.list li{gap:8px}
+.list li .dots{color:var(--acc);letter-spacing:1px;font-size:.7rem}
+.panel{border-radius:20px}
 </style>
 <header class="gut"><div class="bw"><button type="button" class="logo" id="logo" aria-label="Profil va sozlamalar"></button><div><div class="brand">So‘z <span>Daftari</span></div><div class="mut" id="sync">Yuklanmoqda…</div></div></div><div class="seg" id="seg" role="group" aria-label="Kurs"></div></header>
 <main class="gut" id="main"></main>
@@ -351,6 +378,8 @@ async function connect(){
   render();
  }catch(e){}
 }
+const IC={edit:"M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17v3zM14 7l3 3",del:"M5 7h14M10 11v6M14 11v6M6 7l1 12h10l1-12M9 7V4h6v3"};
+const ico=n=>{const d=document.createElementNS("http://www.w3.org/2000/svg","svg");d.setAttribute("viewBox","0 0 24 24");d.setAttribute("width","18");d.setAttribute("height","18");d.setAttribute("fill","none");d.setAttribute("stroke","currentColor");d.setAttribute("stroke-width","2");d.setAttribute("stroke-linecap","round");d.setAttribute("stroke-linejoin","round");const p=document.createElementNS("http://www.w3.org/2000/svg","path");p.setAttribute("d",IC[n]);d.append(p);return d};
 const el=(tag,props={},...kids)=>{const n=document.createElement(tag);for(const[k,v]of Object.entries(props))k.startsWith("on")||k in n&&k!=="list"?n[k]=v:n.setAttribute(k,v);n.append(...kids.filter(x=>x!=null&&x!==false));return n};
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const isJp=s=>/[぀-ヿ一-鿿]/.test(s||"");
@@ -491,10 +520,10 @@ function drawHome(m){
    ...un.slice(0,4).map(x=>el("button",{className:"rowbtn",onclick:()=>go("bolimlar","matn:"+x.id)},el("span",{className:"g"},Math.min(3,x.reads||0)+"/3"),el("div",{},el("b",{},x.title),el("small",{},x.par.length+" abzats"+(x.q.length?" · "+x.q.length+" savol":""))),el("span",{className:"mut"},"›"))),
    ...(un.length>4?[el("div",{className:"mut"},"Yana "+(un.length-4)+" ta matn ro‘yxatda")]:[]),
    el("button",{onclick:()=>go("bolimlar","matnlar")},"Barcha matnlar")))}}
- m.append(...stagePanels());
- if(SOLO&&(Object.values(S.words).some(w=>!w.x)||Object.values(S.gq).some(g=>!g.x))&&(!S.lb||Date.now()-S.lb>7*864e5))m.append(el("div",{className:"panel"},el("h3",{},"Zaxira nusxa oling"),el("div",{className:"mut"},"Ilova o‘chib qolsa yoki telefon almashsa, kartochkalaringiz yo‘qolmasligi uchun."),el("button",{onclick:()=>go("zaxira")},"Zaxira olish")));
  m.append(goalPanel());
  if(isNat()&&!(S.rem&&S.rem.on)&&!S.remAsk)m.append(remAskPanel());
+ m.append(...stagePanels());
+ if(SOLO&&(Object.values(S.words).some(w=>!w.x)||Object.values(S.gq).some(g=>!g.x))&&(!S.lb||Date.now()-S.lb>7*864e5))m.append(el("div",{className:"panel"},el("h3",{},"Zaxira nusxa oling"),el("div",{className:"mut"},"Ilova o‘chib qolsa yoki telefon almashsa, kartochkalaringiz yo‘qolmasligi uchun."),el("button",{onclick:()=>go("zaxira")},"Zaxira olish")));
  m.append(el("div",{className:"week"},...[-6,-5,-4,-3,-2,-1,0].map(o=>{const d=new Date();d.setDate(d.getDate()+o);return el("div",{},el("i",{className:S.days[day(o)]?"on":""},String(S.days[day(o)]||"")),el("span",{className:"mut"},["Ya","Du","Se","Ch","Pa","Ju","Sh"][d.getDay()]))})));
  m.append(el("button",{onclick:()=>go("statistika")},"Haftalik hisobot va statistika"));
  if(tip)m.append(el("div",{className:"panel"},el("div",{className:"sec"},"Kun maslahati"),el("h3",{},tip.h),el("div",{},tip.x),el("button",{onclick:()=>go("bolimlar",tip.go)},"Mashq qilish")));
@@ -526,7 +555,7 @@ function drawDeck(m,dk){
    el("button",{disabled:!ord.length,onclick:()=>start("order",shuffle(ord).slice(0,10),dk)},"Gapni so‘zlardan yig‘ish")]:[])));
   if(dk.typeOk&&(!ord.length||!tts))m.append(el("div",{className:"mut"},(!ord.length?"Gapni yig‘ish uchun 3 tadan 12 tagacha so‘zli gaplar kerak"+(S.course==="ja"?" (o‘qilishi romaji bilan, so‘zlar probel bilan yozilgan bo‘lsin)":"")+". ":"")+(!tts?"Bu telefonda ovoz funksiyasi yo‘q, tinglab yozish ishlamaydi.":"")));
  if(dk.tiles)m.append(el("div",{className:"tiles"},...it.map(w=>el("div",{className:"tile"+(pr(w.id)&&pr(w.id).b>=3?" m":"")},el("b",{className:isJp(w.t)?"jp":""},w.t),el("span",{},w[dk.ans])))));
- else m.append(it.length?el("ul",{className:"list"},...it.map(w=>{const b=(pr(w.id)||{}).b||0;let armed=false;return el("li",{},el("div",{},el("b",{className:isJp(w.t)?"jp":""},w.t),el("div",{className:"mut"},[w.r,w.m].filter(Boolean).join(" · ")+(w.n?" — "+w.n:""))),el("span",{className:"dots",title:"Daraja "+b+"/5"},"●".repeat(b)+"○".repeat(5-b)),dk.mine&&el("button",{"aria-label":w.t+": o‘chirish",onclick:e=>{if(!armed){armed=true;e.target.textContent="O‘chirilsinmi?";return}S.words[w.id]={...S.words[w.id],x:1,u:Date.now()};save();render()}},"✕"))})):el("div",{className:"panel mut"},"Hozircha so‘z yo‘q. Yuqoridagi shakldan qo‘shing."));
+ else m.append(it.length?el("ul",{className:"list"},...it.map(w=>{const b=(pr(w.id)||{}).b||0;let armed=false;return el("li",{},el("div",{},el("b",{className:isJp(w.t)?"jp":""},w.t),el("div",{className:"mut"},[w.r,w.m].filter(Boolean).join(" · ")+(w.n?" — "+w.n:""))),el("span",{className:"dots",title:"Daraja "+b+"/5"},"●".repeat(b)+"○".repeat(5-b)),dk.mine&&el("button",{className:"ib del","aria-label":w.t+": o‘chirish",onclick:e=>{const b=e.currentTarget;if(!armed){armed=true;b.classList.add("ask");b.replaceChildren("O‘chirilsinmi?");return}S.words[w.id]={...S.words[w.id],x:1,u:Date.now()};save();render()}},ico("del")))})):el("div",{className:"panel mut"},"Hozircha so‘z yo‘q. Yuqoridagi shakldan qo‘shing."));
 }
 function addForm(){
  const ja=S.course==="ja",bulk=el("textarea",{id:"bulk",rows:4,placeholder:ja?"Har qatorga bitta: so‘z yoki gap = tarjima = o‘qilishi (romaji)\n犬 = it = inu\nこれはペンです = Bu ruchka = kore wa pen desu":"Har qatorga bitta: so‘z yoki gap = tarjima = izoh (ixtiyoriy)\nкот = mushuk\nЯ люблю читать = Men o‘qishni yaxshi ko‘raman"}),note=el("div",{className:"mut",role:"status"},msg);msg="";
@@ -636,7 +665,7 @@ function cardList(onCount){
  const draw=()=>{
   const all=Object.entries(S.words).filter(([,w])=>w.c===S.course&&!w.x).sort((a,b)=>(b[1].u||0)-(a[1].u||0)),qq=q.trim().toLowerCase();
   const f=qq?all.filter(([,w])=>(w.t+" "+w.m+" "+(w.r||"")).toLowerCase().includes(qq)):all;onCount(all.length);
-  const items=f.length?f.slice(0,lim).map(([id,w])=>{if(editId===id)return editCardRow(id,w,()=>{editId=null;draw()});let a=false;const b=(pr(id)||{}).b||0;return el("li",{},el("div",{},el("b",{},w.t),el("div",{className:"mut"},w.m)),el("span",{className:"dots",title:"Daraja "+b+"/5"},"●".repeat(b)+"○".repeat(5-b)),el("button",{"aria-label":"Tahrirlash",onclick:()=>{editId=id;draw()}},"✎"),el("button",{"aria-label":"O‘chirish",onclick:e=>{if(!a){a=true;e.target.textContent="O‘chirilsinmi?";return}S.words[id]={...w,x:1,u:Date.now()};save();draw()}},"✕"))}):[el("li",{},all.length?"Topilmadi":"Hozircha kartochka yo‘q")];
+  const items=f.length?f.slice(0,lim).map(([id,w])=>{if(editId===id)return editCardRow(id,w,()=>{editId=null;draw()});let a=false;const b=(pr(id)||{}).b||0;return el("li",{},el("div",{},el("b",{},w.t),el("div",{className:"mut"},w.m)),el("span",{className:"dots",title:"Daraja "+b+"/5"},"●".repeat(b)+"○".repeat(5-b)),el("button",{className:"ib","aria-label":"Tahrirlash",onclick:()=>{editId=id;draw()}},ico("edit")),el("button",{className:"ib del","aria-label":"O‘chirish",onclick:e=>{const b=e.currentTarget;if(!a){a=true;b.classList.add("ask");b.replaceChildren("O‘chirilsinmi?");return}S.words[id]={...w,x:1,u:Date.now()};save();draw()}},ico("del")))}):[el("li",{},all.length?"Topilmadi":"Hozircha kartochka yo‘q")];
   box.replaceChildren(el("ul",{className:"list"},...items),...(f.length>lim?[el("button",{onclick:()=>{lim+=30;draw()}},"Yana ko‘rsatish ("+(f.length-lim)+")")]:[]));
  };
  const inp=el("input",{id:"csearch",type:"search",placeholder:"Qidirish",oninput:e=>{q=e.target.value;lim=30;draw()}});
@@ -764,7 +793,7 @@ function drawGram(m,dk,manage){
  m.append(gramForm(dk.tid));
  const ru=el("textarea",{id:"rule",rows:5,value:tp.r||""});
  m.append(el("details",{},el("summary",{},"Qoidani tahrirlash"),el("div",{className:"stack"},ru,el("button",{onclick:()=>{S.gt[dk.tid]={...tp,r:ru.value.trim().slice(0,3000),u:Date.now()};save();render()}},"Saqlash"))));
- m.append(n?el("ul",{className:"list"},...dk.items.map(w=>{const b=(pr(w.id)||{}).b||0;let a=false;if(editQ===w.id)return qEditRow(w);return el("li",{},el("div",{},el("b",{},w.q),el("div",{className:"mut"},w.acc[0]+(w.typed?" (yozma)":""))),el("span",{className:"dots",title:"Daraja "+b+"/5"},"●".repeat(b)+"○".repeat(5-b)),el("button",{"aria-label":"Tahrirlash",onclick:()=>{editQ=w.id;render()}},"✎"),el("button",{"aria-label":"Savolni o‘chirish",onclick:e=>{if(!a){a=true;e.target.textContent="O‘chirilsinmi?";return}S.gq[w.id]={...S.gq[w.id],x:1,u:Date.now()};save();render()}},"✕"))})):el("div",{className:"panel mut"},"Hozircha savol yo‘q."));
+ m.append(n?el("ul",{className:"list"},...dk.items.map(w=>{const b=(pr(w.id)||{}).b||0;let a=false;if(editQ===w.id)return qEditRow(w);return el("li",{},el("div",{},el("b",{},w.q),el("div",{className:"mut"},w.acc[0]+(w.typed?" (yozma)":""))),el("span",{className:"dots",title:"Daraja "+b+"/5"},"●".repeat(b)+"○".repeat(5-b)),el("button",{className:"ib","aria-label":"Tahrirlash",onclick:()=>{editQ=w.id;render()}},ico("edit")),el("button",{className:"ib del","aria-label":"Savolni o‘chirish",onclick:e=>{const b=e.currentTarget;if(!a){a=true;b.classList.add("ask");b.replaceChildren("O‘chirilsinmi?");return}S.gq[w.id]={...S.gq[w.id],x:1,u:Date.now()};save();render()}},ico("del")))})):el("div",{className:"panel mut"},"Hozircha savol yo‘q."));
  m.append(el("button",{onclick:e=>{if(!armed){armed=true;e.target.textContent="Mavzu va savollari o‘chiriladi. Tasdiqlaysizmi?";return}const t=Date.now();S.gt[dk.tid]={...tp,x:1,u:t};for(const [id,g] of Object.entries(S.gq))if(g.tp===dk.tid&&!g.x)S.gq[id]={...g,x:1,u:t};save();back("kartochka")}},"Mavzuni o‘chirish"));
 }
 function drawTips(m){
@@ -814,7 +843,7 @@ const normRu=x=>x.normalize("NFC").replace(/́/g,"").toLowerCase().replace(/ё/g
 const normJa=x=>x.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/ou|oo/g,"o").replace(/uu/g,"u").replace(/ei/g,"e").replace(/[.,!?;:«»"“”—–…。、！？「」-]/g,"").replace(/\s+/g,"");
 function drawSession(m){
  const s=session;drain();if(!s.q[s.i]&&s.learn&&s.learn.length)return drawWait(m);const w=s.q[s.i],dk=s.dk;
- m.append(el("div",{className:"row"},el("button",{onclick:()=>back(view.tab,view.deck)},"← Chiqish"),el("span",{className:"mut"},w?(s.i+1)+" / "+s.q.length:"Yakunlandi"),w&&S.words[w.id]?el("button",{style:"margin-left:auto",onclick:()=>{s.edit=true;render()}},"✎ Tekshirish / tuzatish"):null));
+ m.append(el("div",{className:"row"},el("button",{onclick:()=>back(view.tab,view.deck)},"← Chiqish"),el("span",{className:"mut"},w?(s.i+1)+" / "+s.q.length:"Yakunlandi"),w&&S.words[w.id]?el("button",{style:"margin-left:auto",onclick:()=>{s.edit=true;render()}},ico("edit"),"Tekshirish / tuzatish"):null));
  if(!w){m.append(el("div",{className:"card"},el("div",{className:"glyph"},"✓"),el("div",{className:"qtext"},"To‘g‘ri: "+s.right+" · Xato: "+s.wrong)),el("button",{className:"pri",onclick:home},"Bosh sahifaga"));return}
  if(s.edit&&S.words[w.id]){m.append(el("div",{className:"mut"},"Qo‘lda tuzating yoki «AI bilan tekshirish» ni bosing:"),el("ul",{className:"list"},editCardRow(w.id,S.words[w.id],()=>{const x=S.words[w.id];Object.assign(w,{t:x.t,m:x.m,r:x.r||"",n:x.n||""});s.edit=false;render()})));return}
   m.append(el("div",{className:"bar"},el("i",{style:"width:"+s.i/s.q.length*100+"%"})));
@@ -1495,7 +1524,7 @@ function showSheet(x,w,ctx){
    ...(st.sent?[el("div",{className:"msg ok",role:"status"},st.sent)]:[]),
    el("div",{className:"row wrap"},el("button",{className:"sm",onclick:()=>{rdStop();speakText(w,C[S.course].lang)}},"▶ So‘z"),el("button",{className:"sm",onclick:()=>{rdStop();speakText(ctx,C[S.course].lang)}},"▶ Gap"),
     ...(hasKey?[el("button",{className:"sm",disabled:st.sbusy,onclick:sent},st.sbusy?"Tarjima qilinmoqda…":"Gapni tarjima qilish")]:[]),
-    ...(st.tr?[el("button",{className:"sm",onclick:addCard},"Kartochkaga qo‘shish"),...(!st.edit?[el("button",{className:"sm",onclick:()=>{st.edit=true;paint()}},"✎ O‘zgartirish")]:[])]:[])));
+    ...(st.tr?[el("button",{className:"sm",onclick:addCard},"Kartochkaga qo‘shish"),...(!st.edit?[el("button",{className:"sm",onclick:()=>{st.edit=true;paint()}},ico("edit"),"O‘zgartirish")]:[])]:[])));
   if(st.edit)setTimeout(()=>{const i=document.getElementById("swtr");if(i&&!st.tr)i.focus()},0);
  }
  paint();
@@ -1529,7 +1558,7 @@ function drawText(m,id){
  if(_txid!==id){_txid=id;txEdit=false;txShowTr=false}
  _ci=null;sheetTok++;document.body.classList.remove("sheeton");
  if(!x||x.x){m.append(el("div",{className:"row"},el("button",{onclick:()=>back("bolimlar","matnlar")},"← Orqaga")),el("div",{className:"mut"},"Matn topilmadi."));return}
- m.append(el("div",{className:"row"},el("button",{onclick:()=>back("bolimlar","matnlar")},"← Orqaga"),el("button",{style:"margin-left:auto",onclick:()=>{txEdit=!txEdit;render()}},txEdit?"Bekor qilish":"✎ Tahrirlash")));
+ m.append(el("div",{className:"row"},el("button",{onclick:()=>back("bolimlar","matnlar")},"← Orqaga"),el("button",{style:"margin-left:auto",onclick:()=>{txEdit=!txEdit;render()}},...(txEdit?["Bekor qilish"]:[ico("edit"),"Tahrirlash"]))));
  if(txEdit){let a=false;m.append(el("h2",{},"Matnni tahrirlash"),textForm(x),el("button",{onclick:e=>{if(!a){a=true;e.target.textContent="O‘chirilsinmi? Qayta bosing";return}S.tx[id]={...x,x:true,u:Date.now()};txEdit=false;save();back("bolimlar","matnlar")}},"Matnni o‘chirish"));return}
  const rd=x.reads||0;
  m.append(el("h2",{},x.title),el("div",{className:"row"},el("div",{className:"reads","aria-label":"O‘qilgan: "+Math.min(3,rd)+" / 3"},...[0,1,2].map(i=>el("i",{className:i<rd?"on":""}))),el("span",{className:"mut"},"O‘qish: "+Math.min(3,rd)+" / 3 · notanish so‘zni bosing")));
