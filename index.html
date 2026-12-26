@@ -271,6 +271,17 @@ button svg{vertical-align:-3.5px;margin-right:6px;flex:none}
 .list li{gap:8px}
 .list li .dots{color:var(--acc);letter-spacing:1px;font-size:.7rem}
 .panel{border-radius:20px}
+.chat{display:flex;flex-direction:column;gap:10px}
+.cb{max-width:88%;padding:11px 14px;border-radius:18px;line-height:1.45;overflow-wrap:anywhere}
+.cb.me{align-self:flex-end;background:linear-gradient(135deg,var(--h1),var(--h2));color:#fff;border-bottom-right-radius:6px}
+.cb.ai{align-self:flex-start;background:var(--paper);border:1px solid var(--line);border-bottom-left-radius:6px;display:flex;flex-direction:column;gap:6px}
+.cbt{font-size:1.08rem}
+.cfx{align-self:flex-end;max-width:88%;border-radius:14px;padding:9px 12px;font-size:.92rem}
+.cfx.ok{background:var(--okbg);color:var(--ok);font-weight:700}
+.cfx.no{background:var(--nobg);display:flex;flex-direction:column;gap:5px}
+.cfx.no .sec{color:var(--no)}
+.cin{display:flex;flex-direction:column;gap:8px}
+.cin textarea{resize:none}
 </style>
 <header class="gut"><div class="bw"><button type="button" class="logo" id="logo" aria-label="Profil va sozlamalar"></button><div><div class="brand">So‘z <span>Daftari</span></div><div class="mut" id="sync">Yuklanmoqda…</div></div></div><div class="seg" id="seg" role="group" aria-label="Kurs"></div></header>
 <main class="gut" id="main"></main>
@@ -321,7 +332,7 @@ ja:{name:"Yapon tili",short:"日本語",nat:"日本語",wm:"字",lang:"ja-JP",de
  {h:"Kanji o‘qilishlari",x:"Bitta kanji bir nechta o‘qilishga ega (on va kun). Alohida emas, so‘z ichida yodlang.",go:"ja-kanji"}]}};
 const GAP=[0,1,3,7,16,35],KEY="soz-daftari-v2";const newCap=()=>S.newPer||10;
 const SC=["course","rev","rank","goal","newPer","builtin","bi","theme","tts","rem","goalG","goalX","remAsk","blk"];
-const blank=()=>({words:{},prog:{},days:{},xp:0,course:"ru",rev:false,rank:false,goal:10,newPer:10,builtin:false,bi:{ru:false,ja:false},lb:0,gt:{},gq:{},tx:{},dict:{},theme:"auto",tts:1,rem:{on:false,h:20,m:0},ach:{},dd:{},kj:{},goalG:10,goalX:1});
+const blank=()=>({words:{},prog:{},days:{},xp:0,course:"ru",rev:false,rank:false,goal:10,newPer:10,builtin:false,bi:{ru:false,ja:false},lb:0,gt:{},gq:{},tx:{},dict:{},theme:"auto",tts:1,rem:{on:false,h:20,m:0},ach:{},dd:{},kj:{},ch:{},chl:{},ls:{},lp:{},goalG:10,goalX:1});
 const obj=v=>v&&typeof v==="object"&&!Array.isArray(v)?v:{};
 const GK={c:["goal",10,100],g:["goalG",10,100],x:["goalX",1,10]};
 const gl=k=>{const f=GK[k];return S[f[0]]==null?f[1]:Math.max(0,+S[f[0]]||0)};
@@ -329,7 +340,7 @@ const bump=k=>{const d=day();S.dd=obj(S.dd);S.dd[d]={...obj(S.dd[d])};S.dd[d][k]
 const ddn=k=>+(obj(obj(S.dd)[day()])[k]||0);
 function merge(a,b,localWins){
  const r={...blank(),...obj(a)};if(localWins)for(const k of SC)if(b[k]!==undefined)r[k]=b[k];
- for(const k of ["words","prog","gt","gq","tx","dict","kj"]){r[k]={...obj(a[k])};for(const [id,v] of Object.entries(obj(b[k])))if(!r[k][id]||(v.u||0)>=(r[k][id].u||0))r[k][id]=v}
+ for(const k of ["words","prog","gt","gq","tx","dict","kj","ch","ls","lp"]){r[k]={...obj(a[k])};for(const [id,v] of Object.entries(obj(b[k])))if(!r[k][id]||(v.u||0)>=(r[k][id].u||0))r[k][id]=v}
  r.days={...obj(a.days)};for(const [d,n] of Object.entries(obj(b.days)))r.days[d]=Math.max(n,r.days[d]||0);
 r.dd={...obj(a.dd)};for(const [d,v] of Object.entries(obj(b.dd))){const o={...obj(r.dd[d])};for(const k of ["c","g","x"])o[k]=Math.max(+obj(v)[k]||0,o[k]||0);r.dd[d]=o}
  r.ach={...obj(a.ach)};for(const [k,v] of Object.entries(obj(b.ach)))r.ach[k]=Math.min(v,r.ach[k]||v);
@@ -378,7 +389,7 @@ async function connect(){
   render();
  }catch(e){}
 }
-const IC={edit:"M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17v3zM14 7l3 3",del:"M5 7h14M10 11v6M14 11v6M6 7l1 12h10l1-12M9 7V4h6v3"};
+const IC={play:"M7 4v16l13-8z",edit:"M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17v3zM14 7l3 3",del:"M5 7h14M10 11v6M14 11v6M6 7l1 12h10l1-12M9 7V4h6v3"};
 const ico=n=>{const d=document.createElementNS("http://www.w3.org/2000/svg","svg");d.setAttribute("viewBox","0 0 24 24");d.setAttribute("width","18");d.setAttribute("height","18");d.setAttribute("fill","none");d.setAttribute("stroke","currentColor");d.setAttribute("stroke-width","2");d.setAttribute("stroke-linecap","round");d.setAttribute("stroke-linejoin","round");const p=document.createElementNS("http://www.w3.org/2000/svg","path");p.setAttribute("d",IC[n]);d.append(p);return d};
 const el=(tag,props={},...kids)=>{const n=document.createElement(tag);for(const[k,v]of Object.entries(props))k.startsWith("on")||k in n&&k!=="list"?n[k]=v:n.setAttribute(k,v);n.append(...kids.filter(x=>x!=null&&x!==false));return n};
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -472,7 +483,7 @@ function render(){
  const lg=$("logo");lg.textContent=S.course==="ja"?"あ":"Я";lg.className="logo"+(S.course==="ja"?" jp":"")+(view.tab==="profil"&&!session?" cur":"");lg.onclick=()=>go("profil");
  const m=$("main");m.replaceChildren();
  {const key=view.tab+"|"+(view.deck||"")+"|"+(session?1:0)+"|"+S.course;if(key!==window.__vk){window.__vk=key;m.classList.remove("enter");void m.offsetWidth;m.classList.add("enter");clearTimeout(window.__et);window.__et=setTimeout(()=>m.classList.remove("enter"),450)}}
- if(!String(view.deck||"").startsWith("matn:")||session)rdStop();
+ if(!/^(matn|tingla):/.test(String(view.deck||""))||session)rdStop();
  if(session)return drawSession(m);
  ({bugun:drawHome,bolimlar:drawSections,qiyin:drawTips,reyting:drawRank,zaxira:drawBackup,kartochka:drawCards,statistika:drawStats,profil:drawProfile}[view.tab]||drawHome)(m);
 }
@@ -537,10 +548,14 @@ function deckRow(d,tab){
 function drawSections(m){
  if(view.deck==="kanji"&&S.course==="ja")return drawKanji(m);
  if(view.deck==="matnlar")return drawTexts(m);
+ if(view.deck==="tingla")return drawLsHome(m);
+ if(view.deck&&view.deck.startsWith("tingla:"))return drawLs(m,view.deck.slice(7));
+ if(view.deck==="suhbat")return drawChatHome(m);
+ if(view.deck&&view.deck.startsWith("suhbat:"))return drawChat(m,view.deck.slice(7));
  if(view.deck&&view.deck.startsWith("matn:"))return drawText(m,view.deck.slice(5));
  const all=[...decks(),...drills(),...gramDecks()],dk=all.find(d=>d.id===view.deck);
  if(dk)return drawDeck(m,dk);
- m.append(el("h2",{},"Bo‘limlar"),textsRow(),...(S.course==="ja"?[kanjiRow()]:[]),el("div",{className:"sec"},"Lug‘at va yozuv"),...decks().map(d=>deckRow(d)),...(drills().length?[el("div",{className:"sec"},"Grammatika mashqlari")]:[]),...drills().map(d=>el("button",{className:"rowbtn",onclick:()=>go("bolimlar",d.id)},el("span",{className:"g"},"?"),el("div",{},el("b",{},d.name),el("small",{},d.desc)),el("span",{className:"mut"},d.items.length+" ta"))));
+ m.append(el("h2",{},"Bo‘limlar"),textsRow(),lsRow(),chatRow(),...(S.course==="ja"?[kanjiRow()]:[]),el("div",{className:"sec"},"Lug‘at va yozuv"),...decks().map(d=>deckRow(d)),...(drills().length?[el("div",{className:"sec"},"Grammatika mashqlari")]:[]),...drills().map(d=>el("button",{className:"rowbtn",onclick:()=>go("bolimlar",d.id)},el("span",{className:"g"},"?"),el("div",{},el("b",{},d.name),el("small",{},d.desc)),el("span",{className:"mut"},d.items.length+" ta"))));
  m.append(el("div",{className:"sec"},"Mening grammatikam"),...(gramDecks().length?gramDecks().map(d=>deckRow(d)):[el("div",{className:"mut"},"Mavzu yo‘q.")]),...(useB()?[el("button",{onclick:()=>go("qiyin")},"Qiyin joylar va maslahatlar")]:[]));
 }
 function drawDeck(m,dk){
@@ -860,7 +875,18 @@ function drawSession(m){
    m.append(el("form",{className:"row",onsubmit:e=>{e.preventDefault();if(!inp.value.trim()||s.done)return;s.done={val:inp.value};rec(isOk(inp.value),true);render()}},el("div",{className:"grow"},inp),!s.done&&el("button",{className:"pri"},"Tekshirish")));
    if(!s.done)setTimeout(()=>inp.focus(),0);
   }else m.append(el("div",{className:"opts"},...s.opts.map(o=>el("button",{lang:S.course,disabled:!!s.done,className:s.done?(o===w.a?"ok":o===s.done.val?"no":""):"",onclick:()=>{if(s.done)return;s.done={val:o};rec(isOk(o),true);render()}},o))));
-  if(s.done){const good=isOk(s.done.val),b=el("button",{className:"pri",onclick:next},"Keyingisi");const tx=(good?"":"To‘g‘ri javob: "+w.a+". ")+(w.why||"");m.append(...(tx?[el("div",{className:"msg "+(good?"ok":"no"),role:"status"},tx)]:[]),b);setTimeout(()=>b.focus(),0)}
+  if(s.done){let good=isOk(s.done.val)||!!s.done.aiOk;const b=el("button",{className:"pri",onclick:next},"Keyingisi");const tx=(good?"":"To‘g‘ri javob: "+w.a+". ")+(w.why||"");
+   const A=s.done.ai||{};
+   const askAi=async()=>{if(!aiCfg().key){toast("Avval Profilda AI kalitini kiriting");return}
+    A.busy=true;A.err="";s.done.ai=A;render();
+    try{const j=await aiTestCheck(w,s.done.val);A.txt=String(j.why||"");A.better=String(j.better||"");
+     if(j.correct===true&&!isOk(s.done.val)&&!s.done.aiOk){s.done.aiOk=1;s.wrong=Math.max(0,s.wrong-1);s.right++;record(w,true,true);const g=S.gq[w.id];if(g&&w.typed&&!g.a.some(a=>normRu(a)===normRu(s.done.val))){g.a=[...g.a,s.done.val.trim()];g.u=Date.now();save()}A.acc=1}
+    }catch(e){A.err=aiErr(e)}
+    A.busy=false;render()};
+   m.append(...(tx||s.done.aiOk?[el("div",{className:"msg "+(good?"ok":"no"),role:"status"},s.done.aiOk?"AI: javobingiz ham to‘g‘ri deb qabul qilindi. ":tx)]:[]),
+    ...(A.txt?[el("div",{className:"panel"},el("div",{className:"sec"},"AI izohi"),el("div",{},A.txt),...(A.better&&!good?[el("div",{className:"mut"},"To‘g‘ri: "+A.better)]:[]))]:[]),
+    ...(A.err?[el("div",{className:"msg no",role:"alert"},A.err)]:[]),
+    ...(!A.txt&&!good?[el("button",{disabled:!!A.busy,onclick:askAi},A.busy?"AI tekshirmoqda…":"AI bilan tekshirish")]:[]),b);setTimeout(()=>b.focus(),0)}
   return;
  }
  const ans=dk.ans,ru=S.course==="ru",rev=((ru||String(w.d||"").startsWith("mine-"))&&s.type==="card")||(S.rev&&dk.revOk&&s.type!=="type");
@@ -1238,6 +1264,7 @@ async function aiAsk1(prompt,c,model){
  if(!out)throw new Error("Javob bo‘sh (model javob bermadi).");
  const mt=/\{[\s\S]*\}/.exec(out);return JSON.parse(mt?mt[0]:out);
 }
+const aiTestCheck=(w,val)=>aiAsk("You are a careful "+LNAME()+" grammar teacher for Uzbek speakers. A student answered a grammar question.\nQuestion: "+w.q+"\nStudent's answer: "+val+"\nAnswer key: "+(w.acc||[w.a]).join(" / ")+"\nReturn ONLY JSON: {\"correct\":boolean,\"why\":string,\"better\":string}\n- correct: true if the student's answer is also grammatically correct and natural in this sentence (a valid alternative to the key), otherwise false. Ignore stress marks, capitalization and extra spaces"+(isJa()?"; accept hiragana/kanji variants of the same word":"")+".\n- why: 2 to 3 short sentences in Uzbek (Latin script, o‘ and g‘ with the ‘ character) explaining why the answer is right or wrong and the grammar rule.\n- better: the correct full sentence or word, empty if the student is correct.\n")
 function aiCheckCard(c){
  const ja=S.course==="ja",L=ja?"Japanese":"Russian";
  const p="You are a careful "+L+" teacher for Uzbek speakers. Check this flashcard.\n"
@@ -1332,6 +1359,231 @@ function parseTexts(src){
 const toTemplate=x=>["# "+x.title,x.par.join("\n\n"),...(x.tr&&x.tr.length?["",...x.tr.map(l=>"> "+l)]:[]),...(Object.values(x.g||{}).length?["",...Object.values(x.g).map(g=>"@ "+g.w+" = "+g.m)]:[]),...(x.q.length?[""].concat(x.q.flatMap(q=>["? "+q.q,...(q.a?["! "+q.a]:[])])):[])].join("\n");
 const textList=()=>Object.values(S.tx).filter(x=>!x.x&&(x.c||"ru")===S.course).sort((a,b)=>(b.u||0)-(a.u||0));
 function act(n,xp){const k=day(0);S.days[k]=(S.days[k]||0)+n;S.xp=(S.xp||0)+xp;save()}
+/* ---- AI suhbat ---- */
+const CHT=[
+ ["tanish","Tanishuv","Yangi odam bilan tanishish, o‘zim haqimda","meeting someone new for the first time: name, city, age, work or study, family"],
+ ["dokon","Do‘konda","Do‘konda xarid qilish, narx va o‘lcham","a shop: buying clothes or food, asking prices, sizes, paying"],
+ ["kafe","Kafe va restoran","Taom buyurtma qilish","a cafe or restaurant: ordering food and drinks, asking about the menu, paying the bill"],
+ ["yol","Yo‘l so‘rash","Shaharda yo‘l so‘rash va transport","asking for directions in a city and using public transport"],
+ ["sayohat","Sayohat va mehmonxona","Mehmonxonada joylashish, rejalar","travelling: booking a hotel, check-in, planning trips and sightseeing"],
+ ["shifokor","Shifokorda","Sog‘liq va shikoyatlar","a doctor's visit: describing symptoms, health, medicine"],
+ ["oila","Oila va do‘stlar","Yaqinlar haqida gaplashish","talking about family, friends and relatives"],
+ ["ish","Ish va o‘qish","Kasb, o‘qish, kunlik tartib","work, study, profession and daily routine"],
+ ["hobbi","Hobbi va bo‘sh vaqt","Qiziqishlar, kino, sport, musiqa","hobbies and free time: sport, music, films, books"],
+ ["ob","Ob-havo va rejalar","Ob-havo, ta’til va hafta oxiri rejalari","weather, seasons, weekend and holiday plans"]
+];
+let CH={busy:false,err:"",tr:{},gen:null,genBusy:false};
+const chLvl=()=>{const ja=isJa(),d=ja?"N5":"A1",v=(S.chl&&S.chl[S.course])||d;return v};
+const chSetLvl=v=>{S.chl=obj(S.chl);S.chl[S.course]=v;save()};
+const chList=()=>Object.values(obj(S.ch)).filter(c=>!c.x&&c.c===S.course).sort((a,b)=>b.u-a.u);
+function chatRow(){
+ const n=chList().length;
+ return el("button",{className:"rowbtn",onclick:()=>go("bolimlar","suhbat")},el("span",{className:"g"},"✦"),el("div",{},el("b",{},"AI bilan suhbat"),el("small",{},n?n+" ta suhbat · mavzu tanlab gaplashing":"Mavzu tanlang, AI savol beradi va xatolaringizni tuzatadi")),el("span",{className:"mut"},"›"));
+}
+function chStart(topicId,custom){
+ const t=CHT.find(x=>x[0]===topicId),id="c"+Date.now().toString(36)+Math.random().toString(36).slice(2,4);
+ S.ch=obj(S.ch);S.ch[id]={id,c:S.course,tp:t?t[1]:custom.slice(0,60),sc:t?t[3]:custom.slice(0,120),lv:chLvl(),msgs:[],u:Date.now()};save();
+ go("bolimlar","suhbat:"+id);
+}
+function drawChatHome(m){
+ m.append(el("div",{className:"row"},el("button",{onclick:()=>back("bolimlar")},"← Orqaga")),el("h2",{},"AI bilan suhbat"),el("div",{className:"mut"},"Mavzu tanlang. AI "+(isJa()?"yaponcha":"ruscha")+" savol beradi, siz javob yozasiz. Xatoingizni tuzatib, to‘g‘ri variantni aytadi. O‘zingiz ham savol berishingiz mumkin."));
+ if(!aiCfg().key)m.append(el("div",{className:"panel"},el("b",{},"AI kaliti kerak"),el("div",{className:"mut"},"Profil → Sun’iy intellekt bo‘limida bepul kalit kiriting."),el("button",{onclick:()=>go("profil","ai")},"Kalit kiritish")));
+ const ja=isJa(),lv=ja?["N5","N4","N3","N2","N1"]:["A1","A2","B1","B2","C1","C2"],cur=chLvl();
+ m.append(el("div",{className:"sec"},"Daraja"),el("div",{className:"seg",role:"group","aria-label":"Daraja"},...lv.map(v=>el("button",{"aria-pressed":String(v===cur),onclick:()=>{chSetLvl(v);render()}},v))));
+ m.append(el("div",{className:"sec"},"Mavzular"),...CHT.map(t=>el("button",{className:"rowbtn",onclick:()=>chStart(t[0])},el("span",{className:"g"},t[1].slice(0,1)),el("div",{},el("b",{},t[1]),el("small",{},t[2])),el("span",{className:"mut"},"›"))));
+ const inp=el("input",{id:"chcustom",type:"text",placeholder:"masalan: Bank, aeroport, uyga ijara",maxLength:80,autocomplete:"off"});
+ m.append(el("div",{className:"sec"},"O‘z mavzungiz"),el("div",{className:"row"},inp,el("button",{className:"pri",onclick:()=>{const v=inp.value.trim();if(!v){toast("Mavzuni yozing");return}chStart("",v)}},"Boshlash")));
+ const l=chList();
+ if(l.length)m.append(el("div",{className:"sec"},"Oldingi suhbatlar"),el("ul",{className:"list"},...l.slice(0,8).map(c=>{let a=false;return el("li",{},el("div",{onclick:()=>go("bolimlar","suhbat:"+c.id),style:"cursor:pointer"},el("b",{},c.tp),el("div",{className:"mut"},c.lv+" · "+c.msgs.filter(z=>z.r==="u").length+" ta javob")),el("button",{className:"ib del","aria-label":"O‘chirish",onclick:e=>{const b=e.currentTarget;if(!a){a=true;b.classList.add("ask");b.replaceChildren("O‘chirilsinmi?");return}S.ch[c.id]={...c,x:1,u:Date.now()};save();render()}},ico("del")))})));
+}
+function chPrompt(c){
+ const L=LNAME(),ja=isJa();
+ const hist=c.msgs.slice(-16).map(z=>(z.r==="u"?"Student: ":"Tutor: ")+z.t).join("\n");
+ return "You are a friendly "+L+" conversation tutor for an Uzbek-speaking learner. Scenario: "+c.sc+". Topic title: "+c.tp+". Student level: "+c.lv+" (CEFR/JLPT). Use only vocabulary and grammar suitable for this level.\n\n"
+ +"Conversation so far:\n"+(hist||"(none yet)")+"\n\n"
+ +"Return ONLY a JSON object: {\"ok\":boolean,\"fix\":string,\"why\":string,\"reply\":string,\"uz\":string,\"reading\":string}\n"
+ +(c.msgs.length?"Rules:\n- Look at the student's LAST message. If it is an answer to the tutor: check grammar, spelling, word choice and naturalness for the level. Ignore only missing capital letters and final punctuation. If there is a real mistake, ok=false, fix=the full corrected sentence in "+L+", why=one or two short sentences in Uzbek (Latin script, o‘ and g‘ with the ‘ character) naming the mistake and the rule. If it is correct or only a harmless variation, ok=true, fix=\"\", why=\"\".\n- If the student wrote in Uzbek or mixed languages, ok=false, fix=how to say it in "+L+", why=short Uzbek note.\n- If the student's last message is a QUESTION (to the tutor, or about the language), answer it properly in the reply (in "+L+" at the student's level; explain in Uzbek inside why if it is a language question) and end with a short question back to keep talking. In this case check their wording too.\n- Otherwise reply = one short natural reaction to what they said, then exactly ONE new question on the topic.\n":
+ "Rules:\n- This is the start. ok=true, fix=\"\", why=\"\". reply = a short greeting in the role of the scenario, then ONE easy question to start.\n")
+ +"- reply: 1 to 3 short sentences in "+L+" only"+(ja?" (natural Japanese; use kanji only if suitable for the level, else hiragana)":" (Cyrillic, no stress marks, no apostrophes)")+".\n"
+ +"- uz: Uzbek translation of reply (Latin script, o‘ and g‘ with the ‘ character).\n"
+ +"- reading: "+(ja?"Hepburn romaji of reply, plain ASCII, no macrons.":"empty string.")+"\n";
+}
+async function chSend(id,text){
+ const c=S.ch[id];if(CH.busy)return;
+ if(text!==null){c.msgs.push({r:"u",t:text});c.u=Date.now();act(1,2);save()}
+ CH.busy=true;CH.err="";render();
+ try{
+  const j=await aiAsk(chPrompt(c));
+  const cl=s=>isJa()?String(s||""):ruClean(s||"");
+  const last=[...c.msgs].reverse().find(z=>z.r==="u");
+  if(last&&c.msgs[c.msgs.length-1]===last){last.ok=j.ok!==false;last.fix=last.ok?"":cl(j.fix);last.why=last.ok?"":String(j.why||"")}
+  const rp=cl(j.reply);if(!rp)throw new Error("Javob bo‘sh");
+  c.msgs.push({r:"a",t:rp,uz:String(j.uz||""),rd:String(j.reading||"")});c.u=Date.now();save();
+ }catch(e){CH.err=aiErr(e)}
+ CH.busy=false;if(view.deck==="suhbat:"+id){render();setTimeout(()=>{const b=document.getElementById("chend");if(b)b.scrollIntoView({block:"end"})},50)}
+}
+function chGenPrompt(c){
+ const L=LNAME(),ja=isJa();
+ const hist=c.msgs.map(z=>(z.r==="u"?"Student: ":"Tutor: ")+z.t+(z.fix?" [correct: "+z.fix+"]":"")).join("\n");
+ return "Below is a "+L+" practice conversation (level "+c.lv+") between a tutor and an Uzbek-speaking student.\n\n"+hist+"\n\n"
+ +"Make study material from it. Return ONLY JSON: {\"cards\":[{\"t\":string,\"m\":string,\"r\":string}],\"tests\":[{\"q\":string,\"a\":string,\"w\":[string,string,string],\"e\":string}]}\n"
+ +"- cards: 6 to 10 useful words or short phrases from the conversation, especially ones the student got wrong or needs. t="+L+" text, m=Uzbek meaning (Latin script, o‘ and g‘ with the ‘ character), r="+(ja?"Hepburn romaji, plain ASCII":"empty string")+".\n"
+ +"- tests: 3 to 6 fill-in-the-blank grammar questions based on the student's real mistakes or patterns in the conversation. q is a "+L+" sentence containing ___ for the blank; a = the single correct answer; w = 3 plausible wrong answers; e = one short Uzbek explanation. "+(ja?"":"Cyrillic, no stress marks.")+"\n";
+}
+async function chGen(id){
+ const c=S.ch[id];CH.genBusy=true;CH.gen=null;CH.err="";render();
+ try{const j=await aiAsk(chGenPrompt(c));
+  const cs=(Array.isArray(j.cards)?j.cards:[]).filter(x=>x&&x.t&&x.m).slice(0,12).map(x=>({t:String(x.t),m:String(x.m),r:String(x.r||"")}));
+  const ts=(Array.isArray(j.tests)?j.tests:[]).filter(x=>x&&x.q&&x.a&&/___/.test(x.q)).slice(0,8).map(x=>({q:String(x.q),a:String(x.a),w:(Array.isArray(x.w)?x.w:[]).map(String).filter(z=>z&&z!==String(x.a)).slice(0,3),e:String(x.e||"")}));
+  if(!cs.length&&!ts.length)throw new Error("AI material tuza olmadi");
+  CH.gen={id,cs,ts}}catch(e){CH.err=aiErr(e)}
+ CH.genBusy=false;render();
+}
+function chAddGen(){
+ const g=CH.gen,c=S.ch[g.id],t0=Date.now();let nc=0,nq=0;
+ for(const x of g.cs){const k=wkey(x.t);if(Object.values(S.words).some(w=>!w.x&&(w.c||"ru")===S.course&&wkey(w.t)===k))continue;
+  S.words["s"+t0.toString(36)+Math.random().toString(36).slice(2,5)+nc]={t:x.t,m:x.m,r:isJa()?x.r:"",n:"",k:"s",c:S.course,u:t0};nc++}
+ if(g.ts.length){const tid="t"+t0.toString(36)+Math.random().toString(36).slice(2,5);S.gt[tid]={t:("Suhbat: "+c.tp).slice(0,100),r:"",c:S.course,u:t0};
+  g.ts.forEach((x,i)=>{S.gq["g"+t0.toString(36)+Math.random().toString(36).slice(2,6)+i]={tp:tid,q:x.q,a:[x.a],w:x.w,e:x.e,u:t0};nq++})}
+ _ci=null;save();checkAch();CH.gen=null;toast(nc+" ta kartochka va "+nq+" ta test qo‘shildi",3500);render();
+}
+function drawChat(m,id){
+ const c=S.ch&&S.ch[id];
+ sheetTok++;document.body.classList.remove("sheeton");
+ if(!c||c.x){m.append(el("div",{className:"row"},el("button",{onclick:()=>back("bolimlar","suhbat")},"← Orqaga")),el("div",{className:"mut"},"Suhbat topilmadi."));return}
+ m.append(el("div",{className:"row"},el("button",{onclick:()=>back("bolimlar","suhbat")},"← Orqaga"),el("span",{className:"mut",style:"margin-left:auto"},c.lv)),el("h2",{},c.tp));
+ const lang=C[S.course].lang,box=el("div",{className:"chat tx"});
+ c.msgs.forEach((z,i)=>{
+  if(z.r==="u"){
+   box.append(el("div",{className:"cb me"},z.t));
+   if(z.ok===true)box.append(el("div",{className:"cfx ok"},"✓ To‘g‘ri"));
+   else if(z.ok===false)box.append(el("div",{className:"cfx no"},el("div",{className:"sec"},"To‘g‘ri variant"),el("b",{},z.fix),el("button",{className:"ib","aria-label":"Tinglash",onclick:()=>speakText(z.fix,lang)},ico("play")),...(z.why?[el("div",{className:"mut"},z.why)]:[])));
+  }else{
+   const key=id+i,b=el("div",{className:"cb ai"},el("div",{className:"cbt"},wordify(z.t,{g:{}})),...(z.rd?[el("div",{className:"mut"},z.rd)]:[]),
+    el("div",{className:"row"},el("button",{className:"ib","aria-label":"Tinglash",onclick:()=>speakText(z.t,lang)},ico("play")),el("button",{className:"sm",onclick:()=>{CH.tr[key]=!CH.tr[key];render()}},CH.tr[key]?"Tarjimani yopish":"Tarjima")),
+    ...(CH.tr[key]&&z.uz?[el("div",{className:"mut"},z.uz)]:[]));
+   box.append(b);
+  }
+ });
+ if(CH.busy)box.append(el("div",{className:"cb ai mut",role:"status"},"AI yozmoqda…"));
+ m.append(box);
+ sheetBox=el("div",{className:"sheet",hidden:true,role:"dialog","aria-label":"So‘z tarjimasi"});m.append(sheetBox);
+ box.addEventListener("click",e=>{const n=e.target.closest&&e.target.closest(".w");if(!n)return;document.querySelectorAll(".w.sel").forEach(z=>z.classList.remove("sel"));n.classList.add("sel");showSheet({g:{}},n.dataset.w,sentenceOf(n,n.dataset.w))});
+ if(CH.err)m.append(el("div",{className:"panel",role:"alert"},el("div",{},CH.err),el("button",{onclick:()=>chSend(id,null)},"Qayta urinish")));
+ const last=c.msgs[c.msgs.length-1];
+ if(!c.msgs.length&&!CH.busy&&!CH.err)setTimeout(()=>{if(view.deck==="suhbat:"+id&&!S.ch[id].msgs.length&&!CH.busy)chSend(id,null)},0);
+ if(c.msgs.length&&!CH.busy){
+  const ta=el("textarea",{id:"chin",rows:2,placeholder:isJa()?"Yaponcha javob yozing… (savol ham berishingiz mumkin)":"Ruscha javob yozing… (savol ham berishingiz mumkin)",spellcheck:false});
+  const go1=()=>{const v=ta.value.trim();if(!v)return;if(!aiCfg().key){toast("Avval AI kalitini kiriting");return}chSend(id,v)};
+  if(!(last&&last.r==="u"&&CH.err))m.append(el("div",{className:"cin"},ta,el("button",{className:"pri",onclick:go1},"Yuborish")));
+  const nu=c.msgs.filter(z=>z.r==="u").length;
+  if(nu>=2)m.append(el("button",{onclick:()=>chGen(id),disabled:CH.genBusy},CH.genBusy?"Tayyorlanmoqda…":"Suhbatdan kartochka va test yaratish"));
+ }
+ if(CH.gen&&CH.gen.id===id){const g=CH.gen;
+  m.append(el("div",{className:"panel"},el("h3",{},"Tayyor material"),
+   ...(g.cs.length?[el("div",{className:"sec"},"Kartochkalar ("+g.cs.length+")"),el("ul",{className:"list"},...g.cs.map(x=>el("li",{},el("div",{},el("b",{},x.t),el("div",{className:"mut"},(x.r?x.r+" · ":"")+x.m)))))]:[]),
+   ...(g.ts.length?[el("div",{className:"sec"},"Testlar ("+g.ts.length+")"),el("ul",{className:"list"},...g.ts.map(x=>el("li",{},el("div",{},el("b",{},x.q),el("div",{className:"mut"},x.a)))))]:[]),
+   el("button",{className:"pri",onclick:chAddGen},"Hammasini qo‘shish")));
+ }
+ m.append(el("div",{id:"chend"}));
+}
+/* ---- tinglab tushunish ---- */
+const LSB=[
+ {id:"b-ru-1",c:"ru",lv:"A1",kind:"dialog",title:"В кафе",lines:[["A","Добрый день! Что вы хотите заказать?"],["B","Здравствуйте. Мне, пожалуйста, чай и пирожок с мясом."],["A","Чай с сахаром или без сахара?"],["B","Без сахара, но с лимоном."],["A","Хорошо. Что-нибудь ещё?"],["B","Да, ещё стакан воды. Сколько это стоит?"],["A","Чай — сорок рублей, пирожок — шестьдесят, вода бесплатно. Всего сто рублей."],["B","Вот сто рублей. Спасибо!"],["A","Пожалуйста. Приятного аппетита!"]],
+  qs:[{q:"Что заказал клиент?",o:["Чай и пирожок с мясом","Кофе и торт","Суп и хлеб","Сок и салат"],a:0,e:"Mijoz choy va go‘shtli pirojok so‘radi."},{q:"Какой чай хочет клиент?",o:["Без сахара, но с лимоном","С сахаром и молоком","Холодный","С мёдом"],a:0,e:"U «без сахара, но с лимоном» dedi."},{q:"Сколько стоит пирожок?",o:["Шестьдесят рублей","Сорок рублей","Сто рублей","Бесплатно"],a:0,e:"Pirojok — oltmish rubl."},{q:"Сколько всего заплатил клиент?",o:["Сто рублей","Шестьдесят рублей","Сорок рублей","Двести рублей"],a:0,e:"40 + 60 = 100 (suv bepul)."}]},
+ {id:"b-ru-2",c:"ru",lv:"A2",kind:"dialog",title:"Планы на выходные",lines:[["A","Привет, Олег! Какие у тебя планы на выходные?"],["B","Привет, Анна! В субботу утром я поеду к бабушке. Она живёт за городом."],["A","Здорово! А вечером?"],["B","Вечером мы с друзьями пойдём в кино. Будем смотреть новую комедию."],["A","А в воскресенье?"],["B","В воскресенье будет дождь, поэтому я останусь дома и буду читать книгу. А ты?"],["A","Я хочу пойти в парк, но если пойдёт дождь, то приготовлю дома пирог."],["B","Отличная идея! Тогда в понедельник принеси мне кусочек."]],
+  qs:[{q:"Куда Олег поедет в субботу утром?",o:["К бабушке","В парк","В кино","На работу"],a:0,e:"«К бабушке» — buvisinikiga."},{q:"Что Олег будет делать вечером в субботу?",o:["Пойдёт в кино с друзьями","Будет читать книгу","Приготовит пирог","Поедет за город"],a:0,e:"Kechqurun do‘stlari bilan kinoga boradi."},{q:"Почему Олег останется дома в воскресенье?",o:["Будет дождь","Он устал","Он болен","Он работает"],a:0,e:"Yakshanba kuni yomg‘ir yog‘adi."},{q:"Что приготовит Анна, если пойдёт дождь?",o:["Пирог","Суп","Салат","Чай"],a:0,e:"Yomg‘ir yog‘sa, Anna pirog pishiradi."}]},
+ {id:"b-ru-3",c:"ru",lv:"B1",kind:"text",title:"Погода и одежда",lines:[["","Сегодня в нашем городе пасмурно, и температура всего пять градусов тепла."],["","Утром был сильный ветер, поэтому я надел тёплую куртку и шарф."],["","По прогнозу, завтра будет холоднее: ночью ожидается мороз до минус трёх, а днём возможен снег."],["","Моя сестра очень любит зиму, и она уже достала лыжи."],["","В выходные мы поедем в горы, если погода не испортится."],["","Я бы лучше остался дома с горячим чаем, но сестра говорит, что свежий воздух полезен."]],
+  qs:[{q:"Какая погода сегодня?",o:["Пасмурно, около пяти градусов тепла","Солнечно и жарко","Идёт снег","Мороз минус три"],a:0,e:"Bugun bulutli, +5 daraja."},{q:"Почему рассказчик надел куртку и шарф?",o:["Утром был сильный ветер","Он идёт в горы","Идёт дождь","Он болен"],a:0,e:"Ertalab kuchli shamol bo‘lgan."},{q:"Какая погода ожидается завтра?",o:["Холоднее, возможен снег","Теплее и солнечно","Такая же","Будет сильный дождь"],a:0,e:"Ertaga sovuqroq, qor yog‘ishi mumkin."},{q:"Кто любит зиму?",o:["Сестра","Рассказчик","Друг","Бабушка"],a:0,e:"Opasi qishni yaxshi ko‘radi."}]},
+ {id:"b-ja-1",c:"ja",lv:"N5",kind:"dialog",title:"カフェで",lines:[["A","いらっしゃいませ。ご注文は何にしますか。"],["B","コーヒーを一つと、サンドイッチを一つ、お願いします。"],["A","コーヒーは温かいのと冷たいの、どちらがいいですか。"],["B","冷たいのをお願いします。"],["A","はい。全部で七百円です。"],["B","じゃあ、千円でお願いします。"],["A","三百円のお釣りです。ありがとうございました。"]],
+  qs:[{q:"お客さんは何を注文しましたか。",o:["コーヒーとサンドイッチ","紅茶とケーキ","ジュースとパン","水とサラダ"],a:0,e:"Mijoz kofe va sendvich buyurtma qildi."},{q:"どんなコーヒーですか。",o:["冷たいコーヒー","温かいコーヒー","ミルクコーヒー","砂糖なしのコーヒー"],a:0,e:"「冷たいの」— sovuq kofe."},{q:"全部でいくらですか。",o:["七百円","千円","三百円","五百円"],a:0,e:"Hammasi 700 yen."},{q:"お釣りはいくらですか。",o:["三百円","七百円","二百円","千円"],a:0,e:"1000 − 700 = 300 yen."}]},
+ {id:"b-ja-2",c:"ja",lv:"N5",kind:"dialog",title:"週末の予定",lines:[["A","田中さん、週末は何をしますか。"],["B","土曜日は友達と映画を見に行きます。日曜日は家で掃除をします。"],["A","映画は何を見ますか。"],["B","新しい日本の映画です。とても面白いと聞きました。"],["A","いいですね。私は日曜日に山へ行きます。"],["B","天気は大丈夫ですか。"],["A","日曜日は晴れるそうです。"],["B","それはよかったですね。"]],
+  qs:[{q:"田中さんは土曜日に何をしますか。",o:["友達と映画を見に行く","家で掃除をする","山へ行く","買い物をする"],a:0,e:"Shanba kuni do‘sti bilan kinoga boradi."},{q:"田中さんは日曜日に何をしますか。",o:["家で掃除をする","映画を見る","山へ行く","友達に会う"],a:0,e:"Yakshanba kuni uyda tozalik qiladi."},{q:"映画はどんな映画ですか。",o:["新しい日本の映画","古い外国の映画","怖い映画","アニメ"],a:0,e:"Yangi yapon filmi."},{q:"日曜日の天気はどうですか。",o:["晴れる","雨が降る","曇り","雪が降る"],a:0,e:"「晴れるそうです」— ochiq bo‘lar ekan."}]},
+ {id:"b-ja-3",c:"ja",lv:"N4",kind:"text",title:"私の一日",lines:[["","私は毎朝六時に起きます。"],["","顔を洗ってから、朝ご飯を食べます。朝ご飯はいつもパンと卵です。"],["","七時半に家を出て、電車で会社へ行きます。電車で三十分ぐらいかかります。"],["","昼は同僚と近くの食堂で食べます。"],["","仕事は五時に終わりますが、今週は忙しいので、七時まで働きました。"],["","家に帰ってから、ゆっくりお風呂に入って、十一時に寝ます。"]],
+  qs:[{q:"毎朝何時に起きますか。",o:["六時","七時","七時半","五時"],a:0,e:"Har kuni soat 6 da turadi."},{q:"会社までどのくらいかかりますか。",o:["電車で三十分ぐらい","歩いて十分","バスで一時間","車で五分"],a:0,e:"Poyezdda taxminan 30 daqiqa."},{q:"今週は何時まで働きましたか。",o:["七時まで","五時まで","十一時まで","六時まで"],a:0,e:"Shu hafta soat 7 gacha ishlagan."},{q:"寝る前に何をしますか。",o:["お風呂に入る","本を読む","映画を見る","ご飯を食べる"],a:0,e:"Uxlashdan oldin vannaga tushadi."}]}
+];
+const LSX=["ru","ja"];
+let LP={id:null,ans:{},sh:false,rate:1,busy:false,err:"",kind:"dialog"};
+const lsAll=()=>[...LSB.filter(x=>x.c===S.course),...Object.values(obj(S.ls)).filter(x=>!x.x&&x.c===S.course).sort((a,b)=>b.u-a.u)];
+const lsGet=id=>LSB.find(x=>x.id===id)||(S.ls&&S.ls[id]&&!S.ls[id].x?S.ls[id]:null);
+function lsRow(){
+ const n=lsAll().length;
+ return el("button",{className:"rowbtn",onclick:()=>go("bolimlar","tingla")},el("span",{className:"g"},"♪"),el("div",{},el("b",{},"Tinglab tushunish"),el("small",{},n+" ta audio · tinglang va savollarga javob bering")),el("span",{className:"mut"},"›"));
+}
+function lsPlay(x){
+ const lang=C[S.course].lang;rdStartLines(x.lines.map(l=>l[1]),x.lines.map(l=>l[0]==="B"?.8:1),lang,LP.rate);
+}
+function lsPrompt(topic,lv,kind){
+ const L=LNAME(),ja=isJa();
+ return "Create a listening-comprehension lesson in "+L+" for an Uzbek-speaking learner at level "+lv+" (CEFR/JLPT). Topic: "+topic+". Format: "+(kind==="dialog"?"a natural dialogue between two speakers A and B with 12 to 18 lines":"a continuous spoken monologue (like a radio talk or story) split into 10 to 16 sentences")+". It must last about 1.5 to 2 minutes when read aloud: "+(ja?"roughly 350 to 500 Japanese characters in total":"roughly 170 to 230 Russian words in total")+". Use vocabulary and grammar of the level only"+(ja?"; write naturally with kanji suitable for the level":"; Cyrillic only, no stress marks, no apostrophes")+". Include concrete details (numbers, names, times, places, reasons) so that questions can be asked.\n"
+ +"Return ONLY JSON: {\"title\":string,\"lines\":[{\"sp\":string,\"t\":string}],\"qs\":[{\"q\":string,\"o\":[string,string,string,string],\"a\":number,\"e\":string}]}\n"
+ +"- title: short title in "+L+".\n- lines: sp is \""+(kind==="dialog"?"A or B":"")+"\" and t is the spoken line in "+L+".\n"
+ +"- qs: exactly 5 multiple-choice questions in "+L+" about details of what was said, in the order they appear; o has 4 plausible options in "+L+"; a is the 0-based index of the correct option (vary it); e is a short Uzbek explanation (Latin script, o‘ and g‘ with the ‘ character) that points to what was said.\n";
+}
+const lsBad=(j,ja,lax)=>{
+ if(!j||!Array.isArray(j.lines)||!Array.isArray(j.qs))return "format";
+ const txt=j.lines.map(l=>l&&l.t||"").join(" "),n=ja?txt.replace(/\s/g,"").length:txt.split(/\s+/).filter(Boolean).length;
+ const re=ja?/[\u3040-\u30ff\u4e00-\u9fff]/g:/[\u0400-\u04ff]/g,sc=(txt.match(re)||[]).length,lt=(txt.match(/\p{L}/gu)||[]).length||1;
+ if(sc/lt<.6)return "script";
+ if(j.qs.length<3||j.qs.some(q=>!q||!q.q||!Array.isArray(q.o)||q.o.length<3||!(q.a>=0&&q.a<q.o.length)))return "qs";
+ if(!lax&&n<(ja?300:140))return "short";
+ if(n<(ja?150:70))return "short";
+ return "";
+};
+async function lsGen(topic,lv,kind){
+ LP.busy=true;LP.err="";render();
+ try{let j,why="";for(let k=0;k<3;k++){j=await aiAsk(lsPrompt(topic,lv,kind));why=lsBad(j,isJa(),k===2);if(!why)break}
+  if(why)throw new Error("AI yaxshi audio matn tuza olmadi ("+why+"). Qayta urinib ko‘ring.");
+  const cl=s=>isJa()?String(s||""):ruClean(s||"");
+  const id="l"+Date.now().toString(36)+Math.random().toString(36).slice(2,4);
+  S.ls=obj(S.ls);
+  S.ls[id]={id,c:S.course,lv,kind,title:cl(j.title||topic).slice(0,80),lines:j.lines.filter(l=>l&&l.t).map((l,i)=>[kind==="dialog"?(String(l.sp||"").toUpperCase()==="B"?"B":"A"):"",cl(l.t)]),qs:j.qs.slice(0,6).map(q=>({q:cl(q.q),o:q.o.slice(0,4).map(cl),a:q.a|0,e:String(q.e||"")})),u:Date.now()};
+  save();LP.busy=false;go("bolimlar","tingla:"+id);return;
+ }catch(e){LP.err=/^AI yaxshi/.test(errTxt(e))?errTxt(e):aiErr(e)}
+ LP.busy=false;render();
+}
+function drawLsHome(m){
+ m.append(el("div",{className:"row"},el("button",{onclick:()=>back("bolimlar")},"← Orqaga")),el("h2",{},"Tinglab tushunish"),el("div",{className:"mut"},"Audioni tinglang (matn yashirin), keyin savollarga javob bering. Matnni oxirida ko‘rasiz. Audio telefonning "+(isJa()?"yapon":"rus")+" ovozi bilan o‘qiladi."));
+ m.append(el("div",{className:"sec"},"Tayyor audiolar"),el("div",{className:"stack"},...lsAll().map(x=>{const p=obj(S.lp)[x.id],mine=!LSB.includes(x);return el("button",{className:"rowbtn",onclick:()=>go("bolimlar","tingla:"+x.id)},el("span",{className:"g"},x.kind==="dialog"?"☺☺":"¶"),el("div",{},el("b",{},x.title),el("small",{},x.lv+" · "+(x.kind==="dialog"?"dialog":"matn")+" · "+x.qs.length+" savol"+(mine?" · AI":""))),el("span",{className:"mut"},p&&p.best!=null?p.best+"/"+x.qs.length:"›"))})));
+ const ja=isJa(),lv=ja?["N5","N4","N3","N2","N1"]:["A1","A2","B1","B2","C1","C2"],cur=chLvl();
+ const inp=el("input",{id:"lstopic",type:"text",placeholder:"masalan: Aeroportda, Shifokor qabulida",maxLength:80,autocomplete:"off"});
+ m.append(el("div",{className:"sec"},"AI bilan yangi audio yaratish"),
+  el("div",{className:"seg",role:"group","aria-label":"Daraja"},...lv.map(v=>el("button",{"aria-pressed":String(v===cur),onclick:()=>{chSetLvl(v);render()}},v))),
+  el("div",{className:"seg",role:"group","aria-label":"Tur"},el("button",{"aria-pressed":String(LP.kind==="dialog"),onclick:()=>{LP.kind="dialog";render()}},"Dialog"),el("button",{"aria-pressed":String(LP.kind==="text"),onclick:()=>{LP.kind="text";render()}},"Matn")),
+  inp,el("button",{className:"pri",disabled:LP.busy,onclick:()=>{const v=inp.value.trim();if(!v){toast("Mavzuni yozing");return}if(!aiCfg().key){toast("Avval Profilda AI kalitini kiriting");return}lsGen(v,cur,LP.kind)}},LP.busy?"AI tayyorlamoqda… (1 daqiqagacha)":"Yaratish"),
+  ...(LP.err?[el("div",{className:"msg no",role:"alert"},LP.err)]:[]));
+ m.append(el("div",{className:"panel"},el("b",{},"Haqiqiy odam ovozi haqida"),el("div",{className:"mut"},"Bu audiolar telefonning ovozi bilan o‘qiladi, jonli odam yozuvi emas. Ilovaga tayyor audio fayllarni qo‘shish mualliflik huquqi va hajm (offline) sababli qilinmadi. Jonli ovoz uchun alohida manbalar: "+(isJa()?"NHK News Web Easy, YouTube’da Nihongo con Teppei, Japanese Ammo with Misa.":"YouTube’da Easy Russian, Russian with Max, Real Russian Club.")+" Ulardan eshitgan matnni «Matnlar» ga qo‘shib ishlashingiz mumkin.")));
+}
+function drawLs(m,id){
+ const x=lsGet(id);
+ if(LP.id!==id){LP.id=id;LP.ans={};LP.sh=false;rdStop()}
+ sheetTok++;document.body.classList.remove("sheeton");
+ if(!x){m.append(el("div",{className:"row"},el("button",{onclick:()=>back("bolimlar","tingla")},"← Orqaga")),el("div",{className:"mut"},"Audio topilmadi."));return}
+ const mine=!LSB.includes(x);let a=false;
+ m.append(el("div",{className:"row"},el("button",{onclick:()=>back("bolimlar","tingla")},"← Orqaga"),el("span",{className:"mut",style:"margin-left:auto"},x.lv+" · "+(x.kind==="dialog"?"dialog":"matn")),...(mine?[el("button",{className:"ib del","aria-label":"O‘chirish",onclick:e=>{const b=e.currentTarget;if(!a){a=true;b.classList.add("ask");b.replaceChildren("O‘chirilsinmi?");return}rdStop();S.ls[id]={...x,x:1,u:Date.now()};save();back("bolimlar","tingla")}},ico("del"))]:[])),el("h2",{},x.sh||LP.sh?x.title:"Audio: "+x.title));
+ const playing=RD.st!=="idle";
+ m.append(el("div",{className:"panel"},
+  el("button",{className:"pri",onclick:()=>{if(RD.st==="idle")lsPlay(x);else if(RD.st==="pause")rdResume();else rdPause();setTimeout(render,0)}},ico("play"),RD.st==="idle"?"Tinglash":RD.st==="play"?"Pauza":"Davom etish"),
+  el("div",{className:"row"},el("span",{className:"mut"},"Tezlik:"),el("div",{className:"seg",role:"group","aria-label":"Tezlik"},...[[.75,"Sekin"],[1,"Oddiy"],[1.2,"Tez"]].map(([v,t])=>el("button",{"aria-pressed":String(LP.rate===v),onclick:()=>{LP.rate=v;if(RD.st!=="idle"){rdStop()}render()}},t)))),
+  el("div",{className:"mut"},"Avval matnga qaramasdan tinglang. Kerak bo‘lsa qayta eshiting.")));
+ const nA=Object.keys(LP.ans).length,tot=x.qs.length,done=nA===tot;
+ const sc=x.qs.reduce((n,q,i)=>n+(LP.ans[i]!=null&&LP.ans[i]===q._c?1:0),0);
+ // shuffle order per lesson view
+ if(!LP.ord||LP.ordId!==id){LP.ordId=id;LP.ord=x.qs.map(q=>shuffle(q.o.map((t,i)=>i)))}
+ const qb=el("div",{className:"stack"});
+ x.qs.forEach((q,qi)=>{
+  const got=LP.ans[qi];
+  qb.append(el("div",{className:"panel"},el("b",{},(qi+1)+". "+q.q),el("div",{className:"opts"},...LP.ord[qi].map(oi=>el("button",{lang:S.course,disabled:got!=null,className:got!=null?(oi===q.a?"ok":oi===got?"no":""):"",onclick:()=>{LP.ans[qi]=oi;if(Object.keys(LP.ans).length===tot){const s2=x.qs.filter((z,i)=>LP.ans[i]===z.a).length;S.lp=obj(S.lp);const o=obj(S.lp[id]);S.lp[id]={n:(o.n||0)+1,best:Math.max(o.best||0,s2),u:Date.now()};act(tot,5);bump("x");checkAch();save()}render()}},q.o[oi]))),...(got!=null&&q.e?[el("div",{className:"msg "+(got===q.a?"ok":"no"),role:"status"},(got===q.a?"To‘g‘ri. ":"Xato. ")+q.e)]:[])));
+ });
+ m.append(qb);
+ if(done){const s2=x.qs.filter((z,i)=>LP.ans[i]===z.a).length;m.append(el("div",{className:"panel"},el("h3",{},"Natija: "+s2+" / "+tot),el("div",{className:"row"},el("button",{className:"grow",onclick:()=>{LP.ans={};LP.ord=null;render()}},"Qayta javob berish"),el("button",{className:"grow",onclick:()=>{LP.sh=true;render()}},"Matnni ko‘rish"))))}
+ if(LP.sh||done){
+  const box=el("div",{className:"panel tx"},el("div",{className:"sec"},"Matn (so‘zni bossangiz tarjimasi chiqadi)"),...x.lines.map(l=>el("div",{className:"tp"},...(l[0]?[el("b",{},l[0]+": ")]:[]),wordify(l[1],{g:{}}))));
+  sheetBox=el("div",{className:"sheet",hidden:true,role:"dialog","aria-label":"So‘z tarjimasi"});
+  box.addEventListener("click",e=>{const n=e.target.closest&&e.target.closest(".w");if(!n)return;document.querySelectorAll(".w.sel").forEach(z=>z.classList.remove("sel"));n.classList.add("sel");showSheet({g:{}},n.dataset.w,sentenceOf(n,n.dataset.w))});
+  m.append(box,sheetBox);
+ }else m.append(el("button",{onclick:()=>{LP.sh=true;render()}},"Matnni ko‘rsatish"));
+}
 function textsRow(){
  const l=textList(),d=l.filter(x=>(x.done||0)>0).length;
  return el("button",{className:"rowbtn",onclick:()=>go("bolimlar","matnlar")},el("span",{className:"g"},"Т"),el("div",{},el("b",{},"Matnlar"),el("small",{},l.length?l.length+" ta matn · "+d+" tasi 3 marta o‘qilgan":"O‘qish matnlari va savollar")),el("span",{className:"mut"},"›"));
@@ -1361,9 +1613,9 @@ function textForm(edit){
 /* ---- matnni o‘qib berish: pauza / davom / to‘xtatish ---- */
 const RD={s:[],i:0,st:"idle",tok:0,lang:"ru-RU"};
 function rdSpeakOne(t){
- const txt=noAc(t),rt=S.tts||1;
- if(isNat())return plug("TextToSpeech").speak({text:txt,lang:RD.lang,rate:rt,pitch:1,volume:1,category:"ambient"});
- return new Promise((ok,no)=>{try{const u=new SpeechSynthesisUtterance(txt);u.lang=RD.lang;u.rate=rt;u.onend=ok;u.onerror=ok;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){no(e)}});
+ const txt=noAc(t),rt=RD.rt||S.tts||1,pt=(RD.pt&&RD.pt[RD.i])||1;
+ if(isNat())return plug("TextToSpeech").speak({text:txt,lang:RD.lang,rate:rt,pitch:pt,volume:1,category:"ambient"});
+ return new Promise((ok,no)=>{try{const u=new SpeechSynthesisUtterance(txt);u.lang=RD.lang;u.rate=rt;u.pitch=pt;u.onend=ok;u.onerror=ok;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){no(e)}});
 }
 function rdHalt(){try{if(isNat())plug("TextToSpeech").stop().catch(()=>{});else speechSynthesis.cancel()}catch(e){}}
 async function rdLoop(tok){
@@ -1374,8 +1626,12 @@ async function rdLoop(tok){
  }
  if(tok===RD.tok){RD.st="idle";RD.i=0;rdPaint()}
 }
+function rdStartLines(arr,pts,lang,rate){
+ rdHalt();RD.tok++;RD.s=arr.map(x=>String(x).trim()).filter(Boolean);RD.pt=pts;RD.rt=rate;
+ if(!RD.s.length)return;RD.i=0;RD.lang=lang||"ru-RU";RD.st="play";rdPaint();rdLoop(RD.tok);
+}
 function rdStart(text,lang){
- rdHalt();RD.tok++;
+ rdHalt();RD.tok++;RD.pt=null;RD.rt=null;
  RD.s=String(text).split(isJa()?/(?<=[。！？!?])\s*|\n+/:/(?<=[.!?…])\s+|\n+/).map(x=>x.trim()).filter(x=>/[\p{L}]/u.test(x)).flatMap(x=>{const o=[];while(x.length>300){let k=x.lastIndexOf(" ",300);if(k<50)k=300;o.push(x.slice(0,k));x=x.slice(k).trim()}o.push(x);return o});
  if(!RD.s.length)return;
  RD.i=0;RD.lang=lang||"ru-RU";RD.st="play";rdPaint();rdLoop(RD.tok);
