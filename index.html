@@ -1635,23 +1635,36 @@ function lsRow(){
 function lsPlay(x){
  const lang=C[S.course].lang;rdStartLines(x.lines.map(l=>l[1]),x.lines.map(l=>l[0]==="B"?.88:1),lang,LP.rate);
 }
-function lsPrompt(topic,lv,kind,facts){
- const L=LNAME(),ja=isJa();
- return "Create a listening-comprehension lesson in "+L+" for an Uzbek-speaking learner at level "+lv+" (CEFR/JLPT). Topic: "+topic+"."+(facts?" Base the content on these real facts (simplify them to the level, keep the numbers and names):\n"+facts+"\n":"")+" Format: "+(kind==="dialog"?"a natural dialogue between two speakers A and B with 12 to 18 lines":"a continuous spoken monologue (like a radio talk or story) split into 10 to 16 sentences")+". It must last about 1.5 to 2 minutes when read aloud: "+(ja?"roughly 350 to 500 Japanese characters in total":"roughly 170 to 230 Russian words in total")+". Use vocabulary and grammar of the level only"+(ja?"; write naturally with kanji suitable for the level":"; Cyrillic only, no stress marks, no apostrophes")+". Include concrete details (numbers, names, times, places, reasons) so that questions can be asked.\n"
- +"Return ONLY JSON: {\"title\":string,\"lines\":[{\"sp\":string,\"t\":string}],\"qs\":[{\"q\":string,\"o\":[string,string,string,string],\"a\":number,\"e\":string}]}\n"
- +"- title: short title in "+L+".\n- lines: sp is \""+(kind==="dialog"?"A or B":"")+"\" and t is the spoken line in "+L+".\n"
- +"- qs: exactly 5 multiple-choice questions in "+L+" about details of what was said, in the order they appear; o has 4 plausible options in "+L+"; a is the 0-based index of the correct option (vary it); e is a short Uzbek explanation (Latin script, o‘ and g‘ with the ‘ character) that points to what was said.\n";
+const LSZ={A1:[90,130],A2:[130,180],B1:[180,240],B2:[240,320],C1:[300,400],C2:[350,450],N5:[180,280],N4:[280,400],N3:[400,550],N2:[550,750],N1:[700,950]};
+const lsLen=(lv)=>LSZ[lv]||[120,180];
+const lsCount=(lines,ja)=>{const t=lines.map(l=>l&&l.t||"").join(" ");return ja?t.replace(/\s/g,"").length:t.split(/\s+/).filter(Boolean).length};
+function lsTextPrompt(topic,lv,kind,facts){
+ const L=LNAME(),ja=isJa(),[lo,hi]=lsLen(lv);
+ return "You are an experienced "+L+" teacher writing a listening-comprehension script for an Uzbek-speaking learner at level "+lv+" (CEFR/JLPT).\nTopic: "+topic+"."+(facts?"\nBase the content on these real facts (simplify them to the level, keep the numbers and names):\n"+facts:"")+"\n"
+ +"Format: "+(kind==="dialog"?"a natural, lively dialogue between two speakers A and B, with several turns each (10 to 24 lines)":"a continuous spoken monologue (like a short radio talk, a story or a diary) split into sentences (10 to 24 lines)")+".\n"
+ +"LENGTH IS CRITICAL: the whole script must contain at least "+lo+" "+(ja?"Japanese characters":"words")+" (target "+lo+" to "+hi+"). Do not stop early.\n"
+ +"Quality: natural everyday "+L+" that native speakers really say; vocabulary and grammar strictly at level "+lv+"; concrete details (names, numbers, times, places, prices, reasons) so that detailed questions can be asked; a clear beginning and end; no lists, no English"+(ja?"; use kanji appropriate for the level, otherwise hiragana":"; Cyrillic only, no stress marks, no apostrophes")+".\n"
+ +"Return ONLY JSON: {\"title\":string,\"lines\":[{\"sp\":string,\"t\":string}]}. title is short, in "+L+". sp is \""+(kind==="dialog"?"A or B":"")+"\"; t is one spoken line in "+L+".\n";
 }
-const lsBad=(j,ja,lax)=>{
- if(!j||!Array.isArray(j.lines)||!Array.isArray(j.qs))return "format";
- const txt=j.lines.map(l=>l&&l.t||"").join(" "),n=ja?txt.replace(/\s/g,"").length:txt.split(/\s+/).filter(Boolean).length;
- const re=ja?/[\u3040-\u30ff\u4e00-\u9fff]/g:/[\u0400-\u04ff]/g,sc=(txt.match(re)||[]).length,lt=(txt.match(/\p{L}/gu)||[]).length||1;
+const lsExpandPrompt=(j,lv,kind,topic)=>{const [lo,hi]=lsLen(lv),ja=isJa();return "The following "+LNAME()+" listening script (level "+lv+", topic: "+topic+") is too short ("+lsCount(j.lines,ja)+" "+(ja?"characters":"words")+"). Rewrite it so that it contains at least "+lo+" "+(ja?"Japanese characters":"words")+" (target "+lo+" to "+hi+"): keep the same title, topic, speakers and style, keep every existing idea but add more turns, details, numbers, names and natural reactions. Same level "+lv+".\nScript JSON:\n"+JSON.stringify({title:j.title,lines:j.lines})+"\nReturn ONLY JSON: {\"title\":string,\"lines\":[{\"sp\":string,\"t\":string}]}.\n"};
+const lsQPrompt=(lines,lv,kind)=>{const L=LNAME();return "Below is a "+L+" listening script for level "+lv+". Write exactly 8 multiple-choice comprehension questions about it, to be answered after hearing it once or twice.\nRules: questions and options are in "+L+" at level "+lv+"; each question tests a different detail (who, what, when, how much, why, opinion, what happens next, main idea); every question has exactly one option that is clearly correct according to the script, and 3 plausible wrong options that the script contradicts or does not say; do not reuse the script's exact sentence as the correct option when a paraphrase is possible; vary the position of the correct option; e is a short Uzbek explanation (Latin script, o‘ and g‘ with the ‘ character) that points to what was said.\nScript:\n"+lines.map(l=>(l[0]?l[0]+": ":"")+l[1]).join("\n")+"\nReturn ONLY JSON: {\"qs\":[{\"q\":string,\"o\":[string,string,string,string],\"a\":number,\"e\":string}]} where a is the 0-based index of the correct option.\n"};
+const lsAsk=async p=>{
+ const c=aiCfg();if(!c.key)throw new Error("NOKEY");let last;
+ for(const m of ["gemini-2.5-flash","gemini-2.5-flash",c.model||AIM,c.model||AIM,AIFB]){
+  try{return await aiAsk1(p,c,m)}catch(e){last=e;await new Promise(r=>setTimeout(r,e&&e.http?1200:300))}
+ }
+ throw last;
+};
+const lsTextBad=(j,ja,lv,lax)=>{
+ if(!j||!Array.isArray(j.lines))return "format";
+ const ls=j.lines.filter(l=>l&&l.t&&String(l.t).trim());if(ls.length<5)return "short";
+ const txt=ls.map(l=>l.t).join(" "),re=ja?/[\u3040-\u30ff\u4e00-\u9fff]/g:/[\u0400-\u04ff]/g,sc=(txt.match(re)||[]).length,lt=(txt.match(/\p{L}/gu)||[]).length||1;
  if(sc/lt<.6)return "script";
- if(j.qs.length<3||j.qs.some(q=>!q||!q.q||!Array.isArray(q.o)||q.o.length<3||!(q.a>=0&&q.a<q.o.length)))return "qs";
- if(!lax&&n<(ja?300:140))return "short";
- if(n<(ja?150:70))return "short";
+ const n=lsCount(ls,ja),lo=lsLen(lv)[0];
+ if(n<lo*(lax?.6:.9))return "short";
  return "";
 };
+const lsQBad=qs=>!Array.isArray(qs)||qs.filter(q=>q&&q.q&&Array.isArray(q.o)&&q.o.length>=3&&q.a>=0&&q.a<q.o.length&&new Set(q.o.map(String)).size===q.o.length).length<4;
 async function aiSearchText(prompt){
  const c=aiCfg();if(!c.key)throw new Error("NOKEY");
  const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),90000);
@@ -1662,19 +1675,29 @@ async function aiSearchText(prompt){
 }
 async function lsGen(topic,lv,kind,web){
  LP.busy=true;LP.err="";render();aiTimeout=150000;
- try{let j,why="",facts="";
+ try{
+  let facts="";
   if(web){try{facts=await aiSearchText("Use Google Search to find accurate, current information about this topic: \""+topic+"\". The facts will be used to write a short educational listening text for language learners. Return 8 to 12 concise factual bullet points in English (numbers, names, places, reasons). No links, no markdown headings.")}catch(e){facts=""}}
-  let best=null;
-  for(let k=0;k<3;k++){const jj=await aiAsk(lsPrompt(topic,lv,kind,facts));const w2=lsBad(jj,isJa(),k===2);if(!w2){j=jj;why="";break}
-   if(w2==="short"&&jj&&Array.isArray(jj.lines)&&!lsBad(jj,isJa(),true))best=jj;why=w2;if(k===2&&best){j=best;why=""}}
-  if(why)throw new Error("AI yaxshi audio matn tuza olmadi ("+why+"). Qayta urinib ko‘ring.");
-  const cl=s=>isJa()?String(s||""):ruClean(s||"");
+  const ja=isJa();let j=null,best=null,why="";
+  for(let k=0;k<4;k++){
+   const jj=k===0?await lsAsk(lsTextPrompt(topic,lv,kind,facts)):(best&&best.lines?await lsAsk(lsExpandPrompt(best,lv,kind,topic)):await lsAsk(lsTextPrompt(topic,lv,kind,facts)));
+   why=lsTextBad(jj,ja,lv,k>=2);
+   if(!why){j=jj;break}
+   if(jj&&Array.isArray(jj.lines)&&why==="short"&&(!best||lsCount(jj.lines,ja)>lsCount(best.lines,ja)))best=jj;
+   if(k===3&&best&&!lsTextBad(best,ja,lv,true)){j=best;why=""}
+  }
+  if(!j)throw new Error("AI yaxshi audio matn tuza olmadi (sabab: "+(why==="short"?"matn juda qisqa chiqdi":why==="script"?"matn kerakli tilda emas":"javob formati noto‘g‘ri")+"). Yana bir marta bosing.");
+  const cl=x=>ja?String(x||""):ruClean(x||"");
+  const lines=j.lines.filter(l=>l&&l.t&&String(l.t).trim()).map(l=>[kind==="dialog"?(String(l.sp||"").toUpperCase()==="B"?"B":"A"):"",cl(String(l.t).trim())]);
+  let qs=null;
+  for(let k=0;k<3;k++){const r=await lsAsk(lsQPrompt(lines,lv,kind));if(!lsQBad(r&&r.qs)){qs=r.qs;break}}
+  if(!qs)throw new Error("AI yaxshi audio matn tuza olmadi (sabab: savollar noto‘g‘ri tuzildi). Yana bir marta bosing.");
   const id="l"+Date.now().toString(36)+Math.random().toString(36).slice(2,4);
   S.ls=obj(S.ls);
-  S.ls[id]={id,c:S.course,lv,kind,title:cl(j.title||topic).slice(0,80),lines:j.lines.filter(l=>l&&l.t).map((l,i)=>[kind==="dialog"?(String(l.sp||"").toUpperCase()==="B"?"B":"A"):"",cl(l.t)]),qs:j.qs.slice(0,6).map(q=>({q:cl(q.q),o:q.o.slice(0,4).map(cl),a:q.a|0,e:String(q.e||"")})),u:Date.now()};
+  S.ls[id]={id,c:S.course,lv,kind,title:cl(j.title||topic).slice(0,80),lines,qs:qs.filter(q=>q&&q.q&&Array.isArray(q.o)&&q.o.length>=3&&q.a>=0&&q.a<q.o.length).slice(0,10).map(q=>({q:cl(q.q),o:q.o.slice(0,4).map(cl),a:q.a|0,e:String(q.e||"")})),u:Date.now()};
   save();aiTimeout=30000;LP.busy=false;go("bolimlar","tingla:"+id);return;
  }catch(e){LP.err=/^AI yaxshi/.test(errTxt(e))?errTxt(e):aiErr(e)}
-  aiTimeout=30000;LP.busy=false;render();
+ aiTimeout=30000;LP.busy=false;render();
 }
 function drawLsHome(m){
  m.append(el("div",{className:"row"},el("button",{onclick:()=>back("bolimlar")},"← Orqaga")),el("h2",{},"Tinglab tushunish"),el("div",{className:"mut"},"Audioni tinglang (matn yashirin), keyin savollarga javob bering. Matnni oxirida ko‘rasiz. Audio telefonning "+(isJa()?"yapon":"rus")+" ovozi bilan o‘qiladi. Qiz ovozini Profil → Ovoz bo‘limidan tanlang."));
@@ -1707,13 +1730,13 @@ function drawLs(m,id){
    el("input",{type:"range",id:"aupos",min:0,max:1000,value:a.duration?a.currentTime/a.duration*1000:0,"aria-label":"Joylashuv",oninput:e=>{if(a.duration)a.currentTime=e.target.value/1000*a.duration}}),
    el("div",{className:"mut",id:"autm"},fmt(a.currentTime)+" / "+fmt(a.duration||0)));
  }else{
-  pan.append(el("button",{className:"pri",disabled:LP.auBusy,onclick:async()=>{if(!aiCfg().key){toast("Avval Profilda AI kalitini kiriting");return}
+  pan.append(el("button",{className:"pri",onclick:()=>{if(RD.st==="idle")lsPlay(x);else if(RD.st==="pause")rdResume();else rdPause();setTimeout(render,0)}},ico("play"),RD.st==="idle"?"Tinglash":RD.st==="play"?"Pauza":"Davom etish"),
+   el("button",{disabled:LP.auBusy,onclick:async()=>{if(!aiCfg().key){toast("Avval Profilda AI kalitini kiriting");return}
     rdStop();LP.auBusy=true;LP.auErr="";render();
     try{const b=await aiTts(x.lines,x.kind==="dialog");await idbPut(key,b);if(LP.auId===id)LP.url=URL.createObjectURL(b)}catch(e){LP.auErr=ttsErr(e)}
-    LP.auBusy=false;if(view.deck==="tingla:"+id)render()}},LP.auBusy?"AI ovozni yozmoqda… (1–2 daqiqa)":"AI ovozida yozib olish"),
-   el("div",{className:"mut"},"AI qiz ovozida yozadi, bir marta; keyin telefonda saqlanadi va internetsiz ishlaydi."),
-   ...(LP.auErr?[el("div",{className:"msg no",role:"alert"},LP.auErr)]:[]),
-   el("button",{onclick:()=>{if(RD.st==="idle")lsPlay(x);else if(RD.st==="pause")rdResume();else rdPause();setTimeout(render,0)}},ico("play"),RD.st==="idle"?"Telefon ovozi bilan tinglash":RD.st==="play"?"Pauza":"Davom etish"));
+    LP.auBusy=false;if(view.deck==="tingla:"+id)render()}},LP.auBusy?"AI ovozni yozmoqda… (1–2 daqiqa)":"Ixtiyoriy: AI qiz ovozida yozib olish"),
+   el("div",{className:"mut"},"Odatiy ovoz telefonniki. AI ovozi bir marta yoziladi, saqlanadi va internetsiz ishlaydi (kunlik limit kam)."),
+   ...(LP.auErr?[el("div",{className:"msg no",role:"alert"},LP.auErr)]:[]));
  }
  pan.append(el("div",{className:"row"},el("span",{className:"mut"},"Tezlik:"),el("div",{className:"seg",role:"group","aria-label":"Tezlik"},...[[.75,"Sekin"],[1,"Oddiy"],[1.2,"Tez"]].map(([v,t])=>el("button",{"aria-pressed":String(LP.rate===v),onclick:()=>{LP.rate=v;if(LP.aud)LP.aud.playbackRate=v;if(RD.st!=="idle"){rdStop()}render()}},t)))),
   ...(LP.url?[el("button",{className:"sm",onclick:async()=>{if(LP.aud){LP.aud.pause();LP.aud=null}LP.url=null;await idbDel(key);render()}},"Audioni qayta yozish")]:[]),
