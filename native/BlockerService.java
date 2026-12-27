@@ -16,6 +16,13 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
+import android.provider.Settings;
+import android.view.Gravity;
+import android.view.View;
+import android.view.WindowManager;
+import android.widget.Button;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 import java.text.SimpleDateFormat;
 import java.util.Collections;
 import java.util.Date;
@@ -31,6 +38,8 @@ public class BlockerService extends Service {
   private String cur = "";
   private long lastQuery = 0;
   private long lastKick = 0;
+  private View overlay = null;
+  private boolean lastBlocking = true;
 
   private final Runnable loop = new Runnable() {
     @Override
@@ -60,7 +69,7 @@ public class BlockerService extends Service {
     }
   }
 
-  private Notification buildNote() {
+  private Notification buildNote(boolean blocking) {
     Notification.Builder b;
     if (Build.VERSION.SDK_INT >= 26) {
       b = new Notification.Builder(this, CH);
@@ -68,7 +77,7 @@ public class BlockerService extends Service {
       b = new Notification.Builder(this);
     }
     b.setContentTitle("So'z Daftari");
-    b.setContentText("Tanlangan ilovalar kunlik maqsad bajarilguncha yopiq.");
+    b.setContentText(blocking ? "Tanlangan ilovalar kunlik maqsad bajarilguncha yopiq." : "Bugungi maqsad bajarilgan. Ilovalar ochiq.");
     b.setSmallIcon(getResources().getIdentifier("ic_stat", "drawable", getPackageName()));
     b.setOngoing(true);
     Intent open = getPackageManager().getLaunchIntentForPackage(getPackageName());
@@ -82,7 +91,7 @@ public class BlockerService extends Service {
   @Override
   public int onStartCommand(Intent intent, int flags, int startId) {
     try {
-      Notification n = buildNote();
+      Notification n = buildNote(lastBlocking);
       if (Build.VERSION.SDK_INT >= 34) {
         startForeground(7, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
       } else {
@@ -103,6 +112,7 @@ public class BlockerService extends Service {
   @Override
   public void onDestroy() {
     handler.removeCallbacks(loop);
+    removeOverlay();
     running = false;
     super.onDestroy();
   }
@@ -116,6 +126,13 @@ public class BlockerService extends Service {
     String today = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
     boolean blocking = !today.equals(done);
     long now = System.currentTimeMillis();
+    if (blocking != lastBlocking) {
+      lastBlocking = blocking;
+      try {
+        ((NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE)).notify(7, buildNote(blocking));
+      } catch (Exception ex) {
+      }
+    }
     try {
       UsageStatsManager usm = (UsageStatsManager) getSystemService(Context.USAGE_STATS_SERVICE);
       UsageEvents ev = usm.queryEvents(lastQuery - 2000, now);
@@ -130,11 +147,76 @@ public class BlockerService extends Service {
     } catch (Exception ex) {
       return true;
     }
-    if (blocking && apps.contains(cur) && now - lastKick > 1500) {
-      lastKick = now;
-      kick(cur);
+    p.edit().putString("lastPkg", cur).putLong("lastTick", now).putBoolean("blocking", blocking).apply();
+    if (blocking && apps.contains(cur)) {
+      showOverlay(cur);
+      if (now - lastKick > 1500) {
+        lastKick = now;
+        kick(cur);
+      }
+    } else {
+      removeOverlay();
     }
     return true;
+  }
+
+  private String labelOf(String pkg) {
+    try {
+      PackageManager pm = getPackageManager();
+      return pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString();
+    } catch (Exception e) {
+      return pkg;
+    }
+  }
+
+  private void showOverlay(String pkg) {
+    if (overlay != null) return;
+    try {
+      if (Build.VERSION.SDK_INT >= 23 && !Settings.canDrawOverlays(this)) return;
+      final String label = labelOf(pkg);
+      LinearLayout l = new LinearLayout(this);
+      l.setOrientation(LinearLayout.VERTICAL);
+      l.setGravity(Gravity.CENTER);
+      l.setBackgroundColor(0xF2101528);
+      l.setPadding(64, 64, 64, 64);
+      TextView t = new TextView(this);
+      t.setText(label + " hozircha yopiq.\nAvval kunlik maqsadni bajaring.");
+      t.setTextColor(0xFFFFFFFF);
+      t.setTextSize(22);
+      t.setGravity(Gravity.CENTER);
+      Button b = new Button(this);
+      b.setText("So'z Daftarini ochish");
+      b.setOnClickListener(new View.OnClickListener() {
+        @Override
+        public void onClick(View v) {
+          removeOverlay();
+          lastKick = System.currentTimeMillis();
+          kick(cur);
+        }
+      });
+      l.addView(t);
+      l.addView(b);
+      int type = Build.VERSION.SDK_INT >= 26 ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY : WindowManager.LayoutParams.TYPE_PHONE;
+      WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
+          WindowManager.LayoutParams.MATCH_PARENT,
+          WindowManager.LayoutParams.MATCH_PARENT,
+          type,
+          WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+          android.graphics.PixelFormat.TRANSLUCENT);
+      ((WindowManager) getSystemService(Context.WINDOW_SERVICE)).addView(l, lp);
+      overlay = l;
+    } catch (Exception e) {
+      overlay = null;
+    }
+  }
+
+  private void removeOverlay() {
+    if (overlay == null) return;
+    try {
+      ((WindowManager) getSystemService(Context.WINDOW_SERVICE)).removeView(overlay);
+    } catch (Exception e) {
+    }
+    overlay = null;
   }
 
   private void kick(String pkg) {

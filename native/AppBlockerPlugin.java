@@ -59,6 +59,12 @@ public class AppBlockerPlugin extends Plugin {
     o.put("usage", usageGranted(c));
     o.put("overlay", overlayGranted(c));
     o.put("battery", batteryOk(c));
+    SharedPreferences sp = c.getSharedPreferences("blk", Context.MODE_PRIVATE);
+    o.put("lastPkg", sp.getString("lastPkg", ""));
+    o.put("ago", sp.getLong("lastTick", 0) == 0 ? -1 : (System.currentTimeMillis() - sp.getLong("lastTick", 0)) / 1000);
+    o.put("blocking", sp.getBoolean("blocking", false));
+    o.put("enabled", sp.getBoolean("enabled", false));
+    o.put("nApps", sp.getStringSet("apps", new HashSet<String>()).size());
     call.resolve(o);
   }
 
@@ -159,5 +165,20 @@ public class AppBlockerPlugin extends Plugin {
   @PluginMethod
   public void openBatterySettings(PluginCall call) {
     open(call, new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + getContext().getPackageName())));
+  }
+
+  @PluginMethod
+  public void openMiuiSettings(PluginCall call) {
+    String pkg = getContext().getPackageName();
+    try {
+      Intent i = new Intent("miui.intent.action.APP_PERM_EDITOR");
+      i.setClassName("com.miui.securitycenter", "com.miui.permcenter.permissions.PermissionsEditorActivity");
+      i.putExtra("extra_pkgname", pkg);
+      i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+      getContext().startActivity(i);
+      call.resolve();
+    } catch (Exception e) {
+      open(call, new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + pkg)));
+    }
   }
 }
