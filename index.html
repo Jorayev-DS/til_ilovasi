@@ -337,7 +337,7 @@ ja:{name:"Yapon tili",short:"日本語",nat:"日本語",wm:"字",lang:"ja-JP",de
  {h:"Uzun unlilar va kichik っ",x:"おばさん (xola) va おばあさん (buvi) bir cho‘ziq unli bilan farqlanadi. Kichik っ undoshni qo‘sh o‘qitadi: がっこう (gakkō).",go:"ja-w"},
  {h:"Kanji o‘qilishlari",x:"Bitta kanji bir nechta o‘qilishga ega (on va kun). Alohida emas, so‘z ichida yodlang.",go:"ja-kanji"}]}};
 const GAP=[0,1,3,7,16,35],KEY="soz-daftari-v2";const newCap=()=>S.newPer||10;
-const SC=["course","rev","rank","goal","newPer","builtin","bi","theme","tts","vc","vp","rem","goalG","goalX","remAsk","blk"];
+const SC=["course","rev","rank","goal","newPer","builtin","bi","theme","tts","vc","vp","aiv","rem","goalG","goalX","remAsk","blk"];
 const blank=()=>({words:{},prog:{},days:{},xp:0,course:"ru",rev:false,rank:false,goal:10,newPer:10,builtin:false,bi:{ru:false,ja:false},lb:0,gt:{},gq:{},tx:{},dict:{},theme:"auto",tts:1,rem:{on:false,h:20,m:0},ach:{},dd:{},kj:{},ch:{},chl:{},ls:{},lp:{},goalG:10,goalX:1});
 const obj=v=>v&&typeof v==="object"&&!Array.isArray(v)?v:{};
 const GK={c:["goal",10,100],g:["goalG",10,100],x:["goalX",1,10]};
@@ -508,7 +508,7 @@ function render(){
  const lg=$("logo");lg.textContent=S.course==="ja"?"あ":"Я";lg.className="logo"+(S.course==="ja"?" jp":"")+(view.tab==="profil"&&!session?" cur":"");lg.onclick=()=>go("profil");
  const m=$("main");m.replaceChildren();
  {const key=view.tab+"|"+(view.deck||"")+"|"+(session?1:0)+"|"+S.course;if(key!==window.__vk){window.__vk=key;m.classList.remove("enter");void m.offsetWidth;m.classList.add("enter");clearTimeout(window.__et);window.__et=setTimeout(()=>m.classList.remove("enter"),450)}}
- if(!/^(matn|tingla):/.test(String(view.deck||""))||session)rdStop();
+ if(!/^(matn|tingla):/.test(String(view.deck||""))||session){rdStop();if(LP&&LP.aud)LP.aud.pause()}
  if(session)return drawSession(m);
  ({bugun:drawHome,bolimlar:drawSections,qiyin:drawTips,reyting:drawRank,zaxira:drawBackup,kartochka:drawCards,statistika:drawStats,profil:drawProfile}[view.tab]||drawHome)(m);
 }
@@ -1188,6 +1188,9 @@ function pfTts(m){
    el("button",{onclick:async()=>{await loadVoices();paint()}},"Yangilash"));
  };
  m.append(box);loadVoices().then(paint);
+ m.append(el("div",{className:"sec"},"AI ovozi (Tinglab tushunish uchun)"),el("div",{className:"mut"},"Audio darslarda AI qiz ovozida yozib beradi. Dialogda ikkinchi qiz boshqa ovozda gapiradi."),
+  el("div",{className:"seg",role:"group","aria-label":"AI ovozi"},...AIV.map(v=>el("button",{"aria-pressed":String(aiVoice()===v[0]),onclick:()=>{S.aiv=v[0];save();render()}},v[1]))),
+  el("div",{className:"mut"},"O‘zgartirsangiz, yangi yozib olinadigan audiolarda ishlaydi. Eskilarini darsning ichidan «Audioni qayta yozish» bilan yangilaysiz."));
 }
 function pfRem(m){
  pfTop(m,"Eslatma");
@@ -1570,6 +1573,42 @@ function drawChat(m,id){
  }
  m.append(el("div",{id:"chend"}));
 }
+/* ---- AI ovozi (Gemini TTS) ---- */
+const AIV=[["Kore","Kore"],["Aoede","Aoede"],["Leda","Leda"],["Zephyr","Zephyr"]];
+const TTSM=["gemini-3.1-flash-tts-preview","gemini-2.5-flash-preview-tts"];
+const aiVoice=()=>(S.aiv&&AIV.some(v=>v[0]===S.aiv))?S.aiv:"Kore";
+const aiVoice2=()=>{const a=aiVoice();return AIV.find(v=>v[0]!==a)[0]};
+const idbOpen=()=>new Promise((ok,no)=>{try{const r=indexedDB.open("soz-audio",1);r.onupgradeneeded=()=>r.result.createObjectStore("a");r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}catch(e){no(e)}});
+const idbGet=async k=>{try{const d=await idbOpen();return await new Promise((ok,no)=>{const q=d.transaction("a").objectStore("a").get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)})}catch(e){return null}};
+const idbPut=async(k,v)=>{try{const d=await idbOpen();await new Promise((ok,no)=>{const t=d.transaction("a","readwrite");t.objectStore("a").put(v,k);t.oncomplete=ok;t.onerror=()=>no(t.error)})}catch(e){}};
+const idbDel=async k=>{try{const d=await idbOpen();await new Promise(ok=>{const t=d.transaction("a","readwrite");t.objectStore("a").delete(k);t.oncomplete=ok;t.onerror=ok})}catch(e){}};
+function pcmWav(b64){
+ const bin=atob(b64),n=bin.length,buf=new ArrayBuffer(44+n),v=new DataView(buf),w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};
+ w(0,"RIFF");v.setUint32(4,36+n,true);w(8,"WAVE");w(12,"fmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,24000,true);v.setUint32(28,48000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,"data");v.setUint32(40,n,true);
+ const u=new Uint8Array(buf,44);for(let i=0;i<n;i++)u[i]=bin.charCodeAt(i);return new Blob([buf],{type:"audio/wav"});
+}
+async function aiTts(lines,dialog){
+ const c=aiCfg();if(!c.key)throw new Error("NOKEY");
+ const L=LNAME(),sp=isJa()?["Yui","Mei"]:["Anna","Maria"];
+ const body=dialog?"TTS the following conversation between "+sp[0]+" and "+sp[1]+" in "+L+". Both are young women. Speak clearly, warmly and at a calm, natural pace suitable for language learners:\n"+lines.map(l=>(l[0]==="B"?sp[1]:sp[0])+": "+l[1]).join("\n")
+  :"Read the following "+L+" text aloud as a friendly young woman. Speak clearly and at a calm, natural pace suitable for language learners:\n"+lines.map(l=>l[1]).join(" ");
+ const speech=dialog?{multiSpeakerVoiceConfig:{speakerVoiceConfigs:[{speaker:sp[0],voiceConfig:{prebuiltVoiceConfig:{voiceName:aiVoice()}}},{speaker:sp[1],voiceConfig:{prebuiltVoiceConfig:{voiceName:aiVoice2()}}}]}}:{voiceConfig:{prebuiltVoiceConfig:{voiceName:aiVoice()}}};
+ let last;
+ for(const model of TTSM){
+  const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),240000);
+  try{
+   const res=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+model+":generateContent",{method:"POST",signal:ctl.signal,headers:{"Content-Type":"application/json","x-goog-api-key":c.key},body:JSON.stringify({contents:[{parts:[{text:body}]}],generationConfig:{responseModalities:["AUDIO"],speechConfig:speech}})});
+   const t=await res.text();
+   if(!res.ok){const e=new Error("http");e.http=res.status;e.body=t;last=e;if(res.status===404||res.status===400)continue;throw e}
+   const j=JSON.parse(t),parts=(j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts)||[];
+   const p=parts.find(x=>(x.inlineData||x.inline_data));const d=p&&(p.inlineData||p.inline_data).data;
+   if(!d){last=new Error("AI ovoz qaytarmadi");continue}
+   return pcmWav(d);
+  }catch(e){last=e;if(e&&e.http&&e.http!==404&&e.http!==400)throw e}finally{clearTimeout(tm)}
+ }
+ throw last||new Error("AI ovozi yaratilmadi");
+}
+const ttsErr=e=>e&&e.http===429?"AI ovozining bepul kunlik limiti tugadi (ovoz uchun limit matnnikidan kam). Ertaga urinib ko‘ring yoki «Telefon ovozi» bilan tinglang.":(e&&e.http===404?"AI ovoz modeli bu kalit uchun topilmadi. «Telefon ovozi» bilan tinglang.":aiErr(e));
 /* ---- tinglab tushunish ---- */
 const LSB=[
  {id:"b-ru-1",c:"ru",lv:"A1",kind:"dialog",title:"В кафе",lines:[["A","Добрый день! Что вы хотите заказать?"],["B","Здравствуйте. Мне, пожалуйста, чай и пирожок с мясом."],["A","Чай с сахаром или без сахара?"],["B","Без сахара, но с лимоном."],["A","Хорошо. Что-нибудь ещё?"],["B","Да, ещё стакан воды. Сколько это стоит?"],["A","Чай — сорок рублей, пирожок — шестьдесят, вода бесплатно. Всего сто рублей."],["B","Вот сто рублей. Спасибо!"],["A","Пожалуйста. Приятного аппетита!"]],
@@ -1651,16 +1690,35 @@ function drawLsHome(m){
 }
 function drawLs(m,id){
  const x=lsGet(id);
- if(LP.id!==id){LP.id=id;LP.ans={};LP.sh=false;rdStop()}
+ if(LP.id!==id){LP.id=id;LP.ans={};LP.sh=false;rdStop();LP.ord=null}
  sheetTok++;document.body.classList.remove("sheeton");
  if(!x){m.append(el("div",{className:"row"},el("button",{onclick:()=>back("bolimlar","tingla")},"← Orqaga")),el("div",{className:"mut"},"Audio topilmadi."));return}
  const mine=!LSB.includes(x);let a=false;
- m.append(el("div",{className:"row"},el("button",{onclick:()=>back("bolimlar","tingla")},"← Orqaga"),el("span",{className:"mut",style:"margin-left:auto"},x.lv+" · "+(x.kind==="dialog"?"dialog":"matn")),...(mine?[el("button",{className:"ib del","aria-label":"O‘chirish",onclick:e=>{const b=e.currentTarget;if(!a){a=true;b.classList.add("ask");b.replaceChildren("O‘chirilsinmi?");return}rdStop();S.ls[id]={...x,x:1,u:Date.now()};save();back("bolimlar","tingla")}},ico("del"))]:[])),el("h2",{},x.sh||LP.sh?x.title:"Audio: "+x.title));
- const playing=RD.st!=="idle";
- m.append(el("div",{className:"panel"},
-  el("button",{className:"pri",onclick:()=>{if(RD.st==="idle")lsPlay(x);else if(RD.st==="pause")rdResume();else rdPause();setTimeout(render,0)}},ico("play"),RD.st==="idle"?"Tinglash":RD.st==="play"?"Pauza":"Davom etish"),
-  el("div",{className:"row"},el("span",{className:"mut"},"Tezlik:"),el("div",{className:"seg",role:"group","aria-label":"Tezlik"},...[[.75,"Sekin"],[1,"Oddiy"],[1.2,"Tez"]].map(([v,t])=>el("button",{"aria-pressed":String(LP.rate===v),onclick:()=>{LP.rate=v;if(RD.st!=="idle"){rdStop()}render()}},t)))),
-  el("div",{className:"mut"},"Avval matnga qaramasdan tinglang. Kerak bo‘lsa qayta eshiting.")));
+ m.append(el("div",{className:"row"},el("button",{onclick:()=>back("bolimlar","tingla")},"← Orqaga"),el("span",{className:"mut",style:"margin-left:auto"},x.lv+" · "+(x.kind==="dialog"?"dialog":"matn")),...(mine?[el("button",{className:"ib del","aria-label":"O‘chirish",onclick:e=>{const b=e.currentTarget;if(!a){a=true;b.classList.add("ask");b.replaceChildren("O‘chirilsinmi?");return}rdStop();idbDel("l:"+id);if(LP.aud){LP.aud.pause();LP.aud=null}S.ls[id]={...x,x:1,u:Date.now()};save();back("bolimlar","tingla")}},ico("del"))]:[])),el("h2",{},x.sh||LP.sh?x.title:"Audio: "+x.title));
+ const key="l:"+id;
+ if(LP.auId!==id){LP.auId=id;LP.url=null;LP.auBusy=false;LP.auErr="";if(LP.aud){LP.aud.pause();LP.aud=null}
+  idbGet(key).then(b=>{if(b&&LP.auId===id&&!LP.url){LP.url=URL.createObjectURL(b);if(view.deck==="tingla:"+id)render()}})}
+ const fmt=t=>{t=Math.max(0,t|0);return (t/60|0)+":"+String(t%60).padStart(2,"0")};
+ const aud=()=>{if(!LP.aud&&LP.url){const a=new Audio(LP.url);a.playbackRate=LP.rate;a.onended=()=>{const b=document.getElementById("aupl");if(b)b.textContent="▶ Qayta tinglash"};a.ontimeupdate=()=>{const r=document.getElementById("aupos"),t=document.getElementById("autm");if(r&&a.duration)r.value=a.currentTime/a.duration*1000;if(t)t.textContent=fmt(a.currentTime)+" / "+fmt(a.duration||0)};LP.aud=a}return LP.aud};
+ const pan=el("div",{className:"panel"});
+ if(LP.url){
+  const a=aud();
+  pan.append(el("button",{className:"pri",id:"aupl",onclick:()=>{rdStop();if(a.paused){if(a.ended)a.currentTime=0;a.play().catch(()=>{});document.getElementById("aupl").textContent="❚❚ Pauza"}else{a.pause();document.getElementById("aupl").textContent="▶ Davom etish"}}},a.paused?(a.currentTime>0&&!a.ended?"▶ Davom etish":"▶ AI ovozida tinglash"):"❚❚ Pauza"),
+   el("input",{type:"range",id:"aupos",min:0,max:1000,value:a.duration?a.currentTime/a.duration*1000:0,"aria-label":"Joylashuv",oninput:e=>{if(a.duration)a.currentTime=e.target.value/1000*a.duration}}),
+   el("div",{className:"mut",id:"autm"},fmt(a.currentTime)+" / "+fmt(a.duration||0)));
+ }else{
+  pan.append(el("button",{className:"pri",disabled:LP.auBusy,onclick:async()=>{if(!aiCfg().key){toast("Avval Profilda AI kalitini kiriting");return}
+    rdStop();LP.auBusy=true;LP.auErr="";render();
+    try{const b=await aiTts(x.lines,x.kind==="dialog");await idbPut(key,b);if(LP.auId===id)LP.url=URL.createObjectURL(b)}catch(e){LP.auErr=ttsErr(e)}
+    LP.auBusy=false;if(view.deck==="tingla:"+id)render()}},LP.auBusy?"AI ovozni yozmoqda… (1–2 daqiqa)":"AI ovozida yozib olish"),
+   el("div",{className:"mut"},"AI qiz ovozida yozadi, bir marta; keyin telefonda saqlanadi va internetsiz ishlaydi."),
+   ...(LP.auErr?[el("div",{className:"msg no",role:"alert"},LP.auErr)]:[]),
+   el("button",{onclick:()=>{if(RD.st==="idle")lsPlay(x);else if(RD.st==="pause")rdResume();else rdPause();setTimeout(render,0)}},ico("play"),RD.st==="idle"?"Telefon ovozi bilan tinglash":RD.st==="play"?"Pauza":"Davom etish"));
+ }
+ pan.append(el("div",{className:"row"},el("span",{className:"mut"},"Tezlik:"),el("div",{className:"seg",role:"group","aria-label":"Tezlik"},...[[.75,"Sekin"],[1,"Oddiy"],[1.2,"Tez"]].map(([v,t])=>el("button",{"aria-pressed":String(LP.rate===v),onclick:()=>{LP.rate=v;if(LP.aud)LP.aud.playbackRate=v;if(RD.st!=="idle"){rdStop()}render()}},t)))),
+  ...(LP.url?[el("button",{className:"sm",onclick:async()=>{if(LP.aud){LP.aud.pause();LP.aud=null}LP.url=null;await idbDel(key);render()}},"Audioni qayta yozish")]:[]),
+  el("div",{className:"mut"},"Avval matnga qaramasdan tinglang. Kerak bo‘lsa qayta eshiting."));
+ m.append(pan);
  const nA=Object.keys(LP.ans).length,tot=x.qs.length,done=nA===tot;
  const sc=x.qs.reduce((n,q,i)=>n+(LP.ans[i]!=null&&LP.ans[i]===q._c?1:0),0);
  // shuffle order per lesson view
